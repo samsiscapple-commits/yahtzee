@@ -139,6 +139,32 @@
   .mbtn.ghost { border-color: #9A968A; color: var(--muted); }
   #msg { font-size: 13px; margin-top: 8px; min-height: 18px; color: var(--felt); }
   #msg.err { color: var(--red); }
+  #newGameBtn { margin: 8px 0 4px; }
+
+  /* Alexis's turn: full-screen call, jump scare on tap, off switch after */
+  .alx { position: fixed; inset: 0; z-index: 200; display: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .alx.open { display: block; }
+  .alx-call { position: absolute; inset: 0; background: var(--felt); color: #F6F1E1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 16px; }
+  .alx-call .l1 { font-size: clamp(34px, 11vw, 64px); font-weight: 800; line-height: 1; letter-spacing: .02em; }
+  .alx-call .l2 { font-size: clamp(60px, 20vw, 140px); font-weight: 900; line-height: .92; letter-spacing: -.02em; margin-top: 6px; max-width: 100%; overflow-wrap: anywhere; }
+  .alx-call .tap { position: absolute; bottom: calc(44px + env(safe-area-inset-bottom)); font-size: 15px; font-weight: 600; color: #CFE3D6; animation: alxPulse 1.6s ease-in-out infinite; }
+  @keyframes alxPulse { 50% { opacity: .35; } }
+  .alx-scare { position: absolute; inset: 0; background: #000; display: none; align-items: center; justify-content: center; overflow: hidden; }
+  .alx.scaring .alx-call { display: none; }
+  .alx.scaring .alx-scare { display: flex; animation: alxFlash .45s ease-out; }
+  @keyframes alxFlash { from { background: #B00000; } to { background: #000; } }
+  .alx-shake { animation: alxShake .09s steps(2) infinite; }
+  @keyframes alxShake { 0% { transform: translate(7px,-5px) rotate(1deg); } 50% { transform: translate(-8px,6px) rotate(-1.3deg); } 100% { transform: translate(5px,7px) rotate(.4deg); } }
+  .alx-face { display: block; height: 104dvh; width: auto; animation: alxLunge 1.7s cubic-bezier(.2,.9,.2,1) forwards; }
+  @keyframes alxLunge { 0% { transform: scale(.25); } 9% { transform: scale(1.18); } 100% { transform: scale(1.32); } }
+  .alx-after { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 20px 20px calc(28px + env(safe-area-inset-bottom)); }
+  .alx.after .alx-after { display: flex; }
+  .alx.after .alx-shake { animation: none; }
+  .alx.after .alx-face { filter: brightness(.3); transition: filter .5s; }
+  .alx-after .gotcha { color: #F6F1E1; font-size: 30px; font-weight: 900; text-align: center; margin-bottom: auto; padding-top: calc(40px + env(safe-area-inset-top)); }
+  .alx-after button { height: 52px; border-radius: 10px; font-family: inherit; font-weight: 800; font-size: 16px; }
+  .alx-after .go { background: #F6F1E1; color: var(--felt); border: none; }
+  .alx-after .off { background: transparent; color: #F6F1E1; border: 1.5px solid rgba(246,241,225,.55); }
 </style>
 </head>
 <body>
@@ -146,7 +172,7 @@
 <header>
   <div>
     <h1>Scorepad</h1>
-    <p>Five dice, thirteen rounds. Tap a box to score it. · v0905f<span id="status"></span></p>
+    <p>Five dice, thirteen rounds. Tap a box to score it. · v0918a<span id="status"></span></p>
   </div>
   <div class="hbtns">
     <button class="hbtn" id="addBtn">+ Player</button>
@@ -160,9 +186,9 @@
 
 <div class="pad" id="listPad" style="display:none">
   <div class="listwrap">
+    <button class="newgamebtn" id="newGameBtn">+ New game</button>
     <div class="listhead">Games</div>
     <div id="gameList"><div class="listnote">Loading games…</div></div>
-    <button class="newgamebtn" id="newGameBtn">+ New game</button>
     <div style="text-align:center;line-height:2.2"><button class="ruleslink" id="allRulesBtn">Variant rulebook</button>
       <a class="ruleslink" style="display:inline-block" href="board.html">The Board</a>
       <a class="ruleslink" style="display:inline-block" href="menagerie.html">Menagerie</a>
@@ -174,6 +200,12 @@
 <div class="pad" id="padWrap">
   <div class="scroll"><div class="grid" id="grid"></div></div>
   <div class="banner" id="banner" style="display:none"></div>
+</div>
+
+<div class="alx" id="alx" role="dialog" aria-live="assertive">
+  <div class="alx-call"><div class="l1">YOUR TURN</div><div class="l2" id="alxName">ALEXIS</div><div class="tap">Tap anywhere to start</div></div>
+  <div class="alx-scare"><div class="alx-shake" id="alxShake"></div></div>
+  <div class="alx-after"><div class="gotcha">Gotcha.</div><button class="go" id="alxGo">Back to the game</button><button class="off" id="alxOff">Turn off the jump scare</button></div>
 </div>
 
 <div class="sheet" id="sheet">
@@ -455,6 +487,7 @@
       banner.appendChild(again);
       banner.style.display = '';
     } else banner.style.display = 'none';
+    checkAlexisTurn(turnIdx);
 
     document.getElementById('addBtn').disabled = n >= 6;
     renderSheet();
@@ -835,7 +868,7 @@
       const r = await api('games?select=code,data,updated_at&order=updated_at.desc&limit=50');
       if (!r.ok) throw new Error();
       const rows = await r.json();
-      if (!rows.length) { gameList.innerHTML = '<div class="listnote">No games yet. Start one below.</div>'; return; }
+      if (!rows.length) { gameList.innerHTML = '<div class="listnote">No games yet. Start one above.</div>'; return; }
       lastNames = (rows[0].data && rows[0].data.players || []).map(p => p.name);
       gameList.innerHTML = '';
       rows.forEach(row => {
@@ -885,6 +918,97 @@
   }
 
   document.getElementById('newGameBtn').onclick = openVariantPicker;
+
+  // ---- Alexis's turn: full-screen call, jump scare on tap, off switch after ----
+  const SCARE_NAME = 'alexis';
+  const SCARE_CHANCE = 1;               // 1 = every turn. 0.25 = roughly one turn in four.
+  const SCARE_OFF_KEY = 'scorepad:alexisScare';
+  const FACE_SVG = '<svg class="alx-face" viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="alxSkin" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#DCD8C2"/><stop offset=".55" stop-color="#8F8C76"/><stop offset="1" stop-color="#1C1C16"/></radialGradient><radialGradient id="alxThroat" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#4A0606"/></radialGradient><radialGradient id="alxGlow"><stop offset="0" stop-color="#FF3B22"/><stop offset=".35" stop-color="#C0100A"/><stop offset="1" stop-color="#C0100A" stop-opacity="0"/></radialGradient><clipPath id="alxMouth"><path d="M122 356Q200 320 278 356C300 420 262 530 200 528C138 530 100 420 122 356Z"/></clipPath></defs><path d="M200 18C312 18 362 110 362 222C362 322 332 402 292 470C262 520 232 546 200 546C168 546 138 520 108 470C68 402 38 322 38 222C38 110 88 18 200 18Z" fill="url(#alxSkin)"/><path d="M150 60L170 110L160 150M258 48L240 96L252 128M92 300L118 320" stroke="#2A2820" stroke-width="3" fill="none" opacity=".7"/><path d="M92 196C104 150 172 152 188 206C194 246 162 274 130 266C98 258 82 228 92 196Z" fill="#050505"/><path d="M308 196C296 150 228 152 212 206C206 246 238 274 270 266C302 258 318 228 308 196Z" fill="#050505"/><circle cx="146" cy="218" r="22" fill="url(#alxGlow)"/><circle cx="254" cy="218" r="22" fill="url(#alxGlow)"/><circle cx="146" cy="218" r="5" fill="#FFE2D8"/><circle cx="254" cy="218" r="5" fill="#FFE2D8"/><path d="M191 290L183 322L195 316ZM209 290L217 322L205 316Z" fill="#141410"/><path d="M122 356Q200 320 278 356C300 420 262 530 200 528C138 530 100 420 122 356Z" fill="url(#alxThroat)"/><g clip-path="url(#alxMouth)"><path d="M122 356 L126 387 L135 351Z M135 351 L139 389 L148 347Z M148 347 L154 383 L161 343Z M161 343 L168 369 L174 340Z M174 340 L180 366 L187 339Z M187 339 L191 366 L200 338Z M200 338 L208 373 L213 339Z M213 339 L218 368 L226 340Z M226 340 L235 382 L239 343Z M239 343 L245 384 L252 347Z M252 347 L256 397 L265 351Z M265 351 L270 399 L278 356Z M134 483 L138 467 L146 496Z M146 496 L154 475 L158 506Z M158 506 L164 488 L170 515Z M170 515 L175 486 L182 521Z M182 521 L185 492 L194 525Z M194 525 L198 504 L206 525Z M206 525 L212 490 L218 521Z M218 521 L225 492 L230 515Z M230 515 L235 482 L242 506Z M242 506 L249 465 L254 496Z M254 496 L260 465 L266 483Z" fill="#E8E1C6" stroke="#6B6450" stroke-width="1.5"/></g></svg>';
+  const alx = document.getElementById('alx');
+  const alxShown = new Set();           // one call per turn per page load
+  let alxBusy = false, actx = null;
+  const scareOff = () => { try { return localStorage.getItem(SCARE_OFF_KEY) === 'off'; } catch (e) { return false; } };
+  // open the page with ?scare to switch it back on for this phone
+  try { if (/[?&]scare(=|&|$)/.test(location.search)) { localStorage.removeItem(SCARE_OFF_KEY); history.replaceState(null, '', location.pathname); } } catch (e) {}
+
+  function checkAlexisTurn(turnIdx) {
+    if (turnIdx < 0 || alxBusy || scareOff()) return;
+    const p = players[turnIdx];
+    if (!p || String(p.name).trim().toLowerCase() !== SCARE_NAME) return;
+    const key = (gameCode || 'local') + '|' + mode + '|' + players.map(filled).join(',');
+    if (alxShown.has(key)) return;
+    // wait a beat: a cold launch renders once and then switches to the games list
+    setTimeout(() => {
+      if (view !== 'pad' || document.hidden || alxBusy || alxShown.has(key) || scareOff()) return;
+      alxShown.add(key);
+      alxBusy = true;
+      document.getElementById('alxName').textContent = p.name.trim().toUpperCase();
+      alx.className = 'alx open';
+      alx.onclick = alexisTap;
+    }, 80);
+  }
+
+  function alexisTap(e) {
+    e.preventDefault(); e.stopPropagation();
+    alx.onclick = null;
+    if (Math.random() >= SCARE_CHANCE) { closeAlexis(); return; }
+    document.getElementById('alxShake').innerHTML = FACE_SVG;   // fresh node restarts the lunge
+    alx.className = 'alx open scaring';
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';  // iOS: try to play past the silent switch
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      scream(actx);
+      setTimeout(() => { try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {} }, 2500);
+    } catch (err) { /* no audio; the picture still lands */ }
+    try { if (navigator.vibrate) navigator.vibrate([300, 80, 500]); } catch (err) {}
+    setTimeout(() => { alx.className = 'alx open scaring after'; }, 1700);
+  }
+  function closeAlexis() { alx.className = 'alx'; alxBusy = false; document.getElementById('alxShake').innerHTML = ''; }
+  document.getElementById('alxGo').onclick = e => { e.stopPropagation(); closeAlexis(); };
+  document.getElementById('alxOff').onclick = e => {
+    e.stopPropagation();
+    try { localStorage.setItem(SCARE_OFF_KEY, 'off'); } catch (err) {}
+    closeAlexis();
+    status.textContent = 'Jump scare off on this phone'; status.className = '';
+  };
+
+  function scream(ctx) {
+    const t = ctx.currentTime + 0.01;
+    const out = ctx.createDynamicsCompressor();
+    out.threshold.value = -12; out.ratio.value = 10; out.attack.value = 0.002; out.release.value = 0.2;
+    out.connect(ctx.destination);
+    const drive = ctx.createWaveShaper(), curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) curve[i] = Math.tanh((i / 511.5 - 1) * 6);
+    drive.curve = curve; drive.connect(out);
+    // low hit
+    const hit = ctx.createOscillator(), hitG = ctx.createGain();
+    hit.type = 'sine';
+    hit.frequency.setValueAtTime(120, t); hit.frequency.exponentialRampToValueAtTime(32, t + 0.5);
+    hitG.gain.setValueAtTime(1, t); hitG.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    hit.connect(hitG); hitG.connect(out); hit.start(t); hit.stop(t + 0.75);
+    // shriek: detuned saws, wobbling
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(0.5, t + 0.025);
+    sg.gain.setValueAtTime(0.5, t + 1.0); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
+    sg.connect(drive);
+    const wob = ctx.createOscillator(), wobG = ctx.createGain();
+    wob.frequency.value = 34; wobG.gain.value = 70; wob.connect(wobG);
+    [587, 622, 880, 1245].forEach(f => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f * 0.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.09);
+      o.frequency.linearRampToValueAtTime(f * 1.15, t + 1.6);
+      wobG.connect(o.frequency); o.connect(sg); o.start(t); o.stop(t + 1.75);
+    });
+    wob.start(t); wob.stop(t + 1.75);
+    // breath
+    const len = Math.floor(ctx.sampleRate * 1.4), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const nz = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    nz.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.7;
+    ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.8, t + 0.02); ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    nz.connect(bp); bp.connect(ng); ng.connect(out); nz.start(t); nz.stop(t + 1.4);
+  }
 
   // startup: a reload mid-game resumes that game; a cold launch shows the list
   load();
