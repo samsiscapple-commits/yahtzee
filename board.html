@@ -90,7 +90,7 @@
     }catch(e){ out.innerHTML='<div class="card"><div class="empty">Couldn\u2019t reach the table. Check signal and hit \u21bb.</div></div>'; sub.textContent='offline'; return; }
 
     // finished classic-style games only (skip liars dice + unfinished)
-    const games=rows.filter(r=>r.data&&r.data.kind!=='liars'&&r.data.mode!=='power'&&Array.isArray(r.data.players)
+    const games=rows.filter(r=>r.data&&r.data.kind!=='liars'&&r.data.mode!=='power'&&r.data.mode!=='fight'&&Array.isArray(r.data.players)
       &&r.data.players.length>=2&&r.data.players.every(done));
 
     if(!games.length){

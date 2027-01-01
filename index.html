@@ -223,10 +223,20 @@
   .upsrow { width: 100%; height: 100%; min-height: 32px; border: none; border-radius: 9px; background: var(--raise); display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; }
   .upsrow i { width: 15px; height: 15px; border-radius: 4px; background: var(--white); color: var(--pip); font-style: normal; font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; opacity: .38; }
   .upsrow i.has { opacity: 1; }
+  .upsrow { min-width: 0; overflow: hidden; }
+  .many .upsrow { gap: 2px; }
+  .many .upsrow i { width: 9px; height: 9px; border-radius: 3px; font-size: 0; }
   .opts.one .opt.upcard { text-align: left; padding: 10px 14px; min-height: 64px; font-size: 22px; }
   .opts.one .opt.upcard small { display: block; font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--soft); margin-top: 2px; }
   .upline { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; font-size: 14.5px; line-height: 1.3; color: var(--soft); }
   .upline b { color: var(--white); }
+  .pmeta b.xm { font-size: 13px; font-weight: 800; letter-spacing: .01em; }
+  .ptotal.fl { font-size: 27px; }
+  .many .ptotal.fl { font-size: 20px; }
+  .cell.head.out { opacity: .38; }
+  .box.long { font-size: 17px; }
+  .many .box.long { font-size: 13px; }
+  .fsum { margin: 2px 0 8px; font-family: var(--display); font-stretch: condensed; font-weight: 800; font-size: 21px; color: var(--white); }
   .sheetnote { margin: 0 0 4px; font-size: 14.5px; line-height: 1.4; color: var(--soft); }
   .chip { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; padding: 6px 13px; border-radius: 999px; background: var(--white); color: var(--ink); font-size: 26px; line-height: 1; will-change: transform; }
   .chip.gold { background: linear-gradient(112deg, var(--pink), var(--sun), var(--mint), var(--sky)); }
@@ -270,7 +280,7 @@
       <a class="tile t3" href="odds.html">The Odds<small>What the dice really do</small></a>
       <button class="tile t4" id="allRulesBtn">Rulebook<small>Every version explained</small></button>
     </div>
-    <div class="ver">v0101a</div>
+    <div class="ver">v0101b</div>
   </div>
 </div>
 
@@ -389,6 +399,7 @@
     half:    { name:'Half & Half', tag:'Half+half', lower:LOWER, bonus:35, extra:true, order:'half' },
     yatzy:   { name:'Nordic Yatzy', tag:'Yatzy', lower:YLOWER, bonus:50, extra:false, order:'free' },
     power:   { name:'Power Dice', tag:'Power', lower:LOWER, bonus:35, extra:true, order:'free', power:true },
+    fight:   { name:'Sudden Mustache', tag:'Fight', lower:LOWER, bonus:0, extra:false, order:'free', power:true, fight:true },
   };
   // Power Dice: five dice you can tell apart, and upgrades that change how one die counts (never how it rolls)
   const DICE = [['Red', '#E63946'], ['Blue', '#2D6BF0'], ['Green', '#1FA463'], ['Yellow', '#E0A100'], ['Black', '#1B1440']];
@@ -402,41 +413,128 @@
     anchor: { name: 'Anchor',    rule: 'Three or four of a kind scores 10 more when it is one of the matching dice.' },
     host:   { name: 'Landlord',  rule: 'A full house scores 40 when it is one of the three.' },
     runner: { name: 'Runner',    rule: 'A straight scores 10 more when it is part of the run.' },
+    // Sudden Mustache only
+    muscle: { name: 'Muscle',       rule: 'Your multiplier goes up by 1 for good.', nodie: true },
+    spark:  { name: 'Spark',        rule: 'Every turn this die ends on a 6, your multiplier goes up by 1 for good.' },
+    fury:   { name: 'Fury',         rule: 'When this die ends on a 6, the turn scores double. A second Fury on that die makes it triple, and so on.' },
+    grudge: { name: 'Grudge',       rule: 'Every round you lose, your multiplier goes up by 1 for good.', nodie: true },
+    wax:    { name: 'Mustache wax', rule: 'Every time anyone scores a Mustache, your multiplier goes up by 3 for good.', nodie: true },
   };
   const POWER_IDS = ['flip', 'evens', 'double', 'twin', 'wild', 'lucky', 'anchor', 'host', 'runner'];
   const noUps = () => [null, null, null, null, null];
   function powerScore(catId, dice, ups) {
-    const has = (i, k) => ups[i] === k, notes = [];
-    const e = dice.map((f, i) => has(i, 'flip') && f === 1 ? 6 : has(i, 'evens') && f % 2 ? f + 1 : f);   // what each die counts as
+    const U = ups.map(u => Array.isArray(u) ? u : u ? [u] : []);   // Power Dice has one upgrade a die, the fight stacks them
+    const cnt = (i, k) => U[i].filter(x => x === k).length, notes = [];
+    const e = dice.map((f, i) => cnt(i, 'flip') && f === 1 ? 6 : cnt(i, 'evens') && f % 2 ? f + 1 : f);   // what each die counts as
     e.forEach((f, i) => { if (f !== dice[i]) notes.push(`${DICE[i][0]} counts as ${f}`); });
     const count = f => e.filter(x => x === f).length;
-    const sum = () => e.reduce((t, f, i) => { if (has(i, 'double')) notes.push(`Double +${f}`); return t + f * (has(i, 'double') ? 2 : 1); }, 0);
+    const on = (k, test) => e.reduce((t, f, i) => t + (test(f) ? cnt(i, k) : 0), 0);
+    const sum = () => e.reduce((t, f, i) => { const d = cnt(i, 'double'); if (d) notes.push(`Double +${f * d}`); return t + f * (1 + d); }, 0);
     const up = UPPER.find(c => c.id === catId);
     let score = 0;
     if (up) {
-      e.forEach((f, i) => { if (f !== up.face) return; score += up.face; if (has(i, 'twin') && up.face <= 4) { score += up.face; notes.push(`Twin +${up.face}`); } });
+      e.forEach((f, i) => { if (f !== up.face) return; score += up.face; const t = up.face <= 4 ? cnt(i, 'twin') : 0; if (t) { score += up.face * t; notes.push(`Twin +${up.face * t}`); } });
     } else if (catId === 'three' || catId === 'four') {
       const face = [6, 5, 4, 3, 2, 1].find(f => count(f) >= (catId === 'three' ? 3 : 4));
-      if (face) { score = sum(); if (e.some((f, i) => f === face && has(i, 'anchor'))) { score += 10; notes.push('Anchor +10'); } }
+      if (face) { score = sum(); const n = on('anchor', f => f === face); if (n) { score += 10 * n; notes.push(`Anchor +${10 * n}`); } }
     } else if (catId === 'fullHouse') {
       const three = [1, 2, 3, 4, 5, 6].find(f => count(f) === 3), two = [1, 2, 3, 4, 5, 6].find(f => count(f) === 2);
-      if (three && two) { score = 25; if (e.some((f, i) => f === three && has(i, 'host'))) { score = 40; notes.push('Landlord makes it 40'); } }
+      if (three && two) { score = 25; const n = on('host', f => f === three); if (n) { score += 15 * n; notes.push(`Landlord makes it ${score}`); } }
     } else if (catId === 'smStraight' || catId === 'lgStraight') {
-      const len = catId === 'smStraight' ? 4 : 5, solid = e.filter((_, i) => !has(i, 'wild')), wilds = 5 - solid.length, ri = ups.indexOf('runner');
-      let found = false, plain = false, ran = false;
+      const len = catId === 'smStraight' ? 4 : 5, solid = e.filter((_, i) => !cnt(i, 'wild')), wilds = 5 - solid.length;
+      let found = false, plain = false, ran = 0;
       for (let a = 1; a + len - 1 <= 6; a++) {
         const run = []; for (let k = 0; k < len; k++) run.push(a + k);
         if (run.every(x => e.includes(x))) plain = true;
         if (run.filter(x => !solid.includes(x)).length > wilds) continue;
-        found = true; if (ri >= 0 && run.includes(e[ri])) ran = true;
+        found = true; ran = Math.max(ran, on('runner', f => run.includes(f)));
       }
-      if (found) { score = len === 4 ? 30 : 40; if (!plain) notes.push('Wild run fills the gap'); if (ran) { score += 10; notes.push('Runner +10'); } }
+      if (found) { score = len === 4 ? 30 : 40; if (!plain) notes.push('Wild run fills the gap'); if (ran) { score += 10 * ran; notes.push(`Runner +${10 * ran}`); } }
     } else if (catId === 'fiveKind') { if (count(e[0]) === 5) score = 50; }
     else if (catId === 'chance') score = sum();
-    const li = ups.indexOf('lucky');
-    if (score > 0 && catId !== 'fiveKind' && li >= 0 && e[li] === 6) { score += 3; notes.push('Lucky six +3'); }
-    return { score, notes };
+    const lucky = on('lucky', f => f === 6);
+    if (score > 0 && catId !== 'fiveKind' && lucky) { score += 3 * lucky; notes.push(`Lucky six +${3 * lucky}`); }
+    return { score, notes, e };
   }
+  // FIGHT-CORE-BEGIN  Sudden Mustache rules. No screen code in here: the balance simulation runs these same lines.
+  const FIGHT = { life: 100, maxHit: 12, hitUp: 6, stakes: 1e9, furyDoubles: false };   // tuned by simulation: about 20 rounds a fight
+  const FIGHT_IDS = POWER_IDS.concat(['muscle', 'spark', 'fury', 'grudge', 'wax']);
+  const FBOX = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes', 'three', 'four', 'fullHouse', 'smStraight', 'lgStraight', 'fiveKind', 'chance'];
+  const newFighter = () => ({ hp: FIGHT.life, mult: 1, ups: [[], [], [], [], []], pas: [], laps: 0, picks: 0, pk: null, ls: null, lh: 0, rr: 0 });
+  const fFilled = p => FBOX.filter(id => p.scores[id] != null).length;
+  const fTurns = p => p.f.laps * FBOX.length + fFilled(p);
+  const fAlive = p => !!p.f && p.f.hp > 0;
+  function fightTurn(catId, dice, f) {
+    const r = powerScore(catId, dice, f.ups), notes = r.notes.slice();
+    const on6 = k => r.e.reduce((t, x, i) => t + (x === 6 ? f.ups[i].filter(u => u === k).length : 0), 0);
+    const fury = on6('fury'), gain = on6('spark');
+    const rage = FIGHT.furyDoubles ? Math.pow(2, fury) : 1 + fury;   // one Fury doubles the turn, two triple it
+    const factor = f.mult * rage * Math.pow(FIGHT.stakes, f.laps);
+    if (fury && r.score > 0) notes.push('Fury \u00d7' + rage);
+    return { pts: r.score, factor, total: r.score * factor, gain, notes };
+  }
+  // one player fills a box; once everyone still standing has gone, the round is settled
+  function fightApply(list, pi, catId, dice, scratch) {
+    const p = list[pi], t = dice ? fightTurn(catId, dice, p.f) : { total: 0, gain: 0 };
+    const got = scratch ? 0 : t.total;
+    p.scores[catId] = got; p.f.ls = got; p.f.mult += t.gain;
+    if (catId === 'fiveKind' && got > 0) list.forEach(q => { if (fAlive(q)) q.f.mult += 3 * q.f.pas.filter(u => u === 'wax').length; });
+    const live = list.filter(fAlive), turns = live.map(fTurns);
+    if (turns.some(x => x !== turns[0])) return { settled: false, got };
+    const top = Math.max(...live.map(q => q.f.ls));
+    live.forEach(q => {
+      // the hit is the share of the top score you failed to match, out of maxHit: a scratch takes all of it
+      const hit = q.f.ls < top ? Math.max(1, Math.round((FIGHT.maxHit + FIGHT.hitUp * q.f.laps) * (top - q.f.ls) / top)) : 0;
+      q.f.lh = hit; q.f.rr = turns[0];
+      if (hit > 0) { q.f.hp = Math.max(0, q.f.hp - hit); q.f.mult += q.f.pas.filter(u => u === 'grudge').length; }
+    });
+    const left = list.filter(fAlive), over = list.length > 1 && left.length <= 1;
+    let wiped = false;
+    if (!over && left.length && left.every(q => fFilled(q) === FBOX.length)) {   // the card is full: wipe it and raise the stakes
+      wiped = true;
+      left.forEach(q => { FBOX.forEach(id => q.scores[id] = null); q.f.laps++; });
+    }
+    return { settled: true, got, top, over, wiped };
+  }
+  function fightDeck(seed, want) {
+    let h = seed >>> 0;   // stir the seed first, or round 7 and round 8 would deal nearly the same cards
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; h = (h >>> 0) || 1;
+    const rnd = () => (h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const deck = FIGHT_IDS.slice();
+    for (let k = deck.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [deck[k], deck[j]] = [deck[j], deck[k]]; }
+    return deck.slice(0, want);
+  }
+  function fightPick(f, id, dieIdx, round) {
+    if (id === 'muscle') f.mult += 1;
+    else if (POWERS[id].nodie) f.pas.push(id);
+    else f.ups[dieIdx].push(id);
+    f.picks = round; f.pk = [round, id];
+  }
+  // after a settled round: who picks next, and from which cards. The loser of the round picks first.
+  function fightDraftOf(list, seedOf) {
+    const idx = list.map((_, i) => i).filter(i => fAlive(list[i]));
+    if (!idx.length || (list.length > 1 && idx.length <= 1)) return null;
+    const turns = idx.map(i => fTurns(list[i]));
+    if (!turns[0] || turns.some(x => x !== turns[0])) return null;
+    const round = turns[0], waiting = idx.filter(i => list[i].f.picks < round);
+    if (!waiting.length) return null;
+    const gone = idx.filter(i => list[i].f.picks >= round && list[i].f.pk && list[i].f.pk[0] === round).map(i => list[i].f.pk[1]);
+    const cards = fightDeck(seedOf(round), idx.length + 1).filter(c => !gone.includes(c));
+    waiting.sort((a, b) => list[a].f.ls - list[b].f.ls || list[a].f.hp - list[b].f.hp || b - a);
+    return { fight: true, round, cards, who: waiting[0], first: waiting.length === idx.length };
+  }
+  // FIGHT-CORE-END
+  const cleanF = x => {
+    const d = newFighter(), num = (v, z) => typeof v === 'number' && isFinite(v) ? v : z;
+    if (!x || typeof x !== 'object') return d;
+    return {
+      hp: num(x.hp, d.hp), mult: num(x.mult, 1),
+      ups: d.ups.map((_, k) => Array.isArray(x.ups) && Array.isArray(x.ups[k]) ? x.ups[k].filter(u => POWERS[u] && !POWERS[u].nodie) : []),
+      pas: Array.isArray(x.pas) ? x.pas.filter(u => POWERS[u] && POWERS[u].nodie) : [],
+      laps: num(x.laps, 0), picks: num(x.picks, 0), pk: Array.isArray(x.pk) && POWERS[x.pk[1]] ? [num(x.pk[0], 0), x.pk[1]] : null,
+      ls: x.ls == null ? null : num(x.ls, 0), lh: num(x.lh, 0), rr: num(x.rr, 0),
+    };
+  };
   let mode = 'classic';
   const M = () => MODES[mode] || MODES.classic;
   const lowerFor = m => (MODES[m] || MODES.classic).lower;
@@ -446,7 +544,7 @@
   const PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
 
   const blank = (m) => { const s = {}; idsFor(m || mode).forEach(id => s[id] = null); return s; };
-  const mkPlayer = (name, color) => ({ name, scores: blank(mode), extraFives: 0, color: okColor(color), snack: false, log: [], ups: noUps() });
+  const mkPlayer = (name, color) => ({ name, scores: blank(mode), extraFives: 0, color: okColor(color), snack: false, log: [], ups: noUps(), f: M().fight ? newFighter() : undefined });
   // each player owns a color; unpicked ones go by seat
   const COLORS = [['Pink', '#FF5C9A'], ['Sky', '#4CB8FF'], ['Sun', '#FFC233'], ['Mint', '#3DDC97'], ['Violet', '#A98BFF'], ['Orange', '#FF8A3D']];
   function okColor(c) { return Number.isInteger(c) && c >= 0 && c < 6 ? c : null; }
@@ -461,7 +559,7 @@
   const upperBonus = p => upperSum(p) >= 63 ? M().bonus : 0;
   const upperPar   = p => UPPER.filter(c => p.scores[c.id] !== null).reduce((d,c) => d + (p.scores[c.id] - 3*c.face), 0);
   const lowerSum   = p => M().lower.reduce((s,c) => s + (p.scores[c.id] ?? 0), 0) + (M().extra ? p.extraFives*100 : 0);
-  const total      = p => upperSum(p) + upperBonus(p) + lowerSum(p);
+  const total      = p => M().fight ? Math.max(0, p.f ? p.f.hp : 0) : upperSum(p) + upperBonus(p) + lowerSum(p);
   const filled     = p => idsFor(mode).filter(id => p.scores[id] !== null).length;
 
   // ---- storage ----
@@ -483,7 +581,8 @@
       color: okColor(p.color),
       snack: !!p.snack,
       log: Array.isArray(p.log) ? p.log.filter(x => typeof x === 'string') : [],
-      ups: noUps().map((_, k) => Array.isArray(p.ups) && POWERS[p.ups[k]] ? p.ups[k] : null),
+      ups: noUps().map((_, k) => Array.isArray(p.ups) && POWER_IDS.includes(p.ups[k]) ? p.ups[k] : null),
+      f: (MODES[m || mode] || {}).fight ? cleanF(p.f) : undefined,
     }));
   }
   function load() {
@@ -521,11 +620,12 @@
 
   function render() {
     const n = players.length, boxes = idsFor(mode).length;
+    const fight = isFight();
     const counts = players.map(filled), totals = players.map(total);
-    const max = Math.max(...totals), anyScored = counts.some(c => c > 0);
-    const allDone = counts.every(c => c === boxes);
-    // whose turn: fewest boxes filled; ties go to the leftmost player
-    const turnIdx = n > 1 && !allDone ? counts.indexOf(Math.min(...counts)) : -1;
+    const max = Math.max(...totals), anyScored = fight ? players.some(p => fTurns(p) > 0) : counts.some(c => c > 0);
+    const allDone = fight ? fightOver() : counts.every(c => c === boxes);
+    // whose turn: fewest boxes filled; ties go to the leftmost player (in a fight the first mover rotates)
+    const turnIdx = fight ? fightTurnIdx() : n > 1 && !allDone ? counts.indexOf(Math.min(...counts)) : -1;
     if (roller && roller.sig !== turnSig()) roller = null;
     const tc = i => i === turnIdx ? ' turncol' : '';
 
@@ -534,13 +634,14 @@
     grid.className = 'grid' + (n > 2 ? ' many' : '');
     grid.innerHTML = '';
 
-    grid.appendChild(el('div', 'lbl head', 'Total'));
+    const lastHit = fight ? Math.max(0, ...players.map(p => p.f.rr && p.f.rr === Math.max(...players.map(q => q.f.rr)) ? p.f.lh : 0)) : 0;
+    grid.appendChild(el('div', 'lbl head', fight ? `<div>Life<small>${lastHit ? 'last hit ' + fmt(lastHit) : 'at zero you are out'}</small></div>` : 'Total'));
     players.forEach((p, i) => {
       const lead = n > 1 && anyScored && totals[i] === max;
-      const c = el('div', 'cell head' + (i === turnIdx ? ' turn' : '') + (lead ? ' lead' : ''));
+      const c = el('div', 'cell head' + (i === turnIdx ? ' turn' : '') + (lead ? ' lead' : '') + (fight && !fAlive(p) ? ' out' : ''));
       c.style.setProperty('--pc', hue(i));
-      const b = el('button', 'phead', `<span class="pname">${esc(p.name)}</span><span class="ptotal" data-tot="${i}">${shownTotal(i, totals[i])}</span><span class="pmeta">${lead ? stache(26) : ''}</span>`);
-      b.setAttribute('aria-label', `${p.name}, ${totals[i]} points${lead ? ', leading' : ''}. Edit player`);
+      const b = el('button', 'phead', `<span class="pname">${esc(p.name)}</span><span class="ptotal${fight ? ' fl' : ''}" data-tot="${i}">${fight ? fmt(totals[i]) : shownTotal(i, totals[i])}</span><span class="pmeta">${fight ? '<b class="xm">\u00d7' + fmt(p.f.mult * Math.pow(FIGHT.stakes, p.f.laps)) + '</b>' : lead ? stache(26) : ''}</span>`);
+      b.setAttribute('aria-label', fight ? `${p.name}, ${fmt(totals[i])} life, multiplier ${fmt(p.f.mult * Math.pow(FIGHT.stakes, p.f.laps))}. Edit player` : `${p.name}, ${totals[i]} points${lead ? ', leading' : ''}. Edit player`);
       b.onclick = () => openPlayer(i);
       c.appendChild(b); grid.appendChild(c);
     });
@@ -557,11 +658,11 @@
         const b = el('button', 'box');
         b.dataset.box = i + ':' + cat.id;
         if (v === null) { b.innerHTML = '<span class="dot"></span>'; b.classList.add('open'); }
-        else { b.textContent = v === 0 ? '—' : v; if (v === 0) b.classList.add('zero'); else if (cat.id === 'fiveKind' || cat.id === 'yatzy') b.classList.add('stache'); }
+        else { b.textContent = v === 0 ? '—' : fight ? fmt(v) : v; if (fight && b.textContent.length > 4) b.classList.add('long'); if (v === 0) b.classList.add('zero'); else if (cat.id === 'fiveKind' || cat.id === 'yatzy') b.classList.add('stache'); }
         if (picker && picker.p === i && picker.cat.id === cat.id) b.classList.add('active');
         if (justScored && justScored.p === i && justScored.id === cat.id) b.classList.add('pop');
         const myTurn = (turnIdx === -1 || i === turnIdx);
-        const unlocked = v !== null || (myTurn && canScore(p, cat.id));
+        const unlocked = v !== null || (myTurn && canScore(p, cat.id) && !(fight && (allDone || !fAlive(p))));
         if (!unlocked) { b.classList.add('locked'); b.setAttribute('aria-disabled', 'true'); }
         b.setAttribute('aria-label', `${p.name}, ${cat.label}, ${v === null ? 'open' : v === 0 ? 'scratched' : v}`);
         b.onclick = () => {
@@ -577,6 +678,7 @@
 
     UPPER.forEach(scoreRow);
 
+    if (!fight) {
     grid.appendChild(el('div', 'lbl sum', `<div>Upper<small>63 earns +${M().bonus}</small></div>`));
     players.forEach((p, i) => {
       const u = shownUpper(i, upperSum(p)), d = upperPar(p), any = UPPER.some(c => p.scores[c.id] !== null);
@@ -587,6 +689,7 @@
       grid.appendChild(sum);
     });
 
+    }
     M().lower.forEach(scoreRow);
 
     // extras only matter once somebody has the first one
@@ -614,9 +717,9 @@
         const c = el('div', 'cell' + tc(i));
         c.style.setProperty('--pc', hue(i));
         const b = el('button', 'upsrow');
-        DICE.forEach((dc, k) => { const t = el('i', p.ups[k] ? 'has' : '', p.ups[k] ? POWERS[p.ups[k]].name[0] : '\u2022'); t.style.setProperty('--pip', dc[1]); b.appendChild(t); });
+        DICE.forEach((dc, k) => { const us = upsOf(p)[k]; const t = el('i', us.length ? 'has' : '', us.length ? (fight ? String(us.length) : POWERS[us[0]].name[0]) : '\u2022'); t.style.setProperty('--pip', dc[1]); b.appendChild(t); });
         b.dataset.box = i + ':ups';
-        b.setAttribute('aria-label', `${p.name}, upgrades: ${p.ups.map((u, k) => u ? DICE[k][0] + ' ' + POWERS[u].name : '').filter(Boolean).join(', ') || 'none yet'}`);
+        b.setAttribute('aria-label', `${p.name}, upgrades: ${upsText(p) || 'none yet'}`);
         b.onclick = () => { joker = null; draft = null; sfx.tap(); picker = (picker && picker.p === i && picker.cat.upsView) ? null : { p: i, cat: UPSVIEW }; render(); };
         c.appendChild(b); grid.appendChild(c);
       });
@@ -639,7 +742,7 @@
     const over = allDone && n > 1;
     $('rollBtn').style.display = allDone ? 'none' : '';
     const dr = draftState();
-    $('rollBtn').textContent = dr ? 'Pick upgrade' : roller ? 'Show dice' : 'Roll dice';
+    $('rollBtn').textContent = dr ? (dr.fight ? 'Upgrade' : 'Pick upgrade') : roller ? 'Show dice' : 'Roll dice';
     document.querySelector('.mark').classList.toggle('crown', view === 'pad' && players.some(q => q.extraFives >= 2));
     $('undoBtn').style.display = undoStack.length ? '' : 'none';
     keepDice();
@@ -654,6 +757,16 @@
       small.textContent = allDone ? 'All boxes filled' : `Round ${Math.min(...counts) + 1} of ${boxes}`;
       if (dr) { big.textContent = 'Upgrade time'; small.textContent = `${players[dr.who].name} picks${players.filter(q => upCount(q) === dr.round).length === n && n > 1 ? ' first' : ''}, upgrade ${dr.round + 1} of 3`; }
     }
+    if (fight) {
+      const live = players.filter(fAlive);
+      if (over) { big.textContent = (live[0] ? live[0].name : 'Nobody') + ' wins'; small.textContent = `In round ${Math.max(...players.map(p => p.f.rr))}, with ${fmt(live[0] ? live[0].f.hp : 0)} life left`; }
+      else if (dr) { big.textContent = players[dr.who].name + ' picks'; small.textContent = 'an upgrade' + (dr.first && n > 1 ? ', first' : ''); }
+      else {
+        const r = Math.min(...live.map(fTurns)), gone = live.filter(p => fTurns(p) > r);
+        big.textContent = n > 1 ? players[turnIdx].name + '\u2019s turn' : players[0].name;
+        small.textContent = `Round ${r + 1}, card ${Math.floor(r / 13) + 1}` + (gone.length ? `. To beat: ${fmt(Math.max(...gone.map(p => p.f.ls)))}` : '');
+      }
+    }
     if (view === 'pad') {
       $('subline').textContent = M().name;
       const host = turnIdx >= 0 ? turnIdx : over && totals.filter(t => t === max).length === 1 ? totals.indexOf(max) : 0;
@@ -661,7 +774,7 @@
       paintRoom(hue(host), grid.querySelector(`[data-tot="${host}"]`), Math.max(0, fxUntil - performance.now()));
     }
 
-    $('addBtn').disabled = n >= 6;
+    $('addBtn').disabled = n >= 6 || (fight && anyScored);
     justScored = null;
     renderSheet();
   }
@@ -1286,7 +1399,7 @@
     do { crypto.getRandomValues(a); } while (a[0] >= 252); // reject to keep 1-6 uniform
     return (a[0] % 6) + 1;
   }
-  const turnSig = () => mode + ':' + players.map(filled).join(',');
+  const turnSig = () => mode + ':' + players.map(p => filled(p) + (p.f ? '/' + p.f.laps : '')).join(',');
   const DICEKEY = 'scorepad:dice';
   function keepDice() {   // the dice survive a stray tap, the Games button, a refresh, or iOS reloading the app
     try {
@@ -1315,6 +1428,9 @@
       roller = u.dice;
       const go = planFx(u.pi, old, p, wasOver);
       save(); render(); go();
+    } else if (u.kind === 'snap') {
+      try { players = normalize(JSON.parse(u.players), mode); } catch (e) {}
+      roller = u.dice; save(); render();
     } else if (u.kind === 'pick') {
       const p = players[u.pi]; if (p) { p.ups[u.die] = null; save(); }
       render();
@@ -1332,13 +1448,14 @@
     roller = { dice: byHand === true ? [1,1,1,1,1] : [0,0,0,0,0].map(rollDie), held: [false,false,false,false,false], rolls: 1, fresh: byHand === true ? [] : [0,1,2,3,4], sig: turnSig(), open: true, hand: byHand === true };
     render(); if (!roller.hand) rollFx([0,1,2,3,4]);
   }
-  const whoseTurn = () => { const c = players.map(filled); return players.length > 1 && !allFilled() ? c.indexOf(Math.min(...c)) : 0; };
+  const whoseTurn = () => { if (isFight()) return Math.max(0, fightTurnIdx()); const c = players.map(filled); return players.length > 1 && !allFilled() ? c.indexOf(Math.min(...c)) : 0; };
 
   // ---- Power Dice: the upgrade draft. After rounds 3, 6 and 9 some upgrades go face up and whoever is behind picks first. ----
   let draft = null;   // { card } while the upgrade sheet is open
   const UPSVIEW = { id: 'ups', label: 'Upgrades', upsView: true };
   const upCount = p => (p.ups || []).filter(Boolean).length;
   function draftState() {
+    if (isFight()) return fightDraftOf(players, r => hashOf('fight' + gameCode + ':' + r));
     if (!M().power || !players.length || allFilled()) return null;
     const d = Math.min(...players.map(upCount)), n = players.length;
     if (d >= 3 || Math.min(...players.map(filled)) < 3 * (d + 1)) return null;
@@ -1355,7 +1472,141 @@
     return { round: d, cards, who: waiting[0] };
   }
   function openDraft() { picker = null; joker = null; if (roller) roller.open = false; draft = { card: null }; sfx.tap(); render(); }
+  // ---- Sudden Mustache: points times a multiplier, life instead of a total, and the card wipes when it is full ----
+  const isFight = () => !!M().fight;
+  const fightOver = () => players.length > 1 && players.filter(fAlive).length <= 1;
+  function fightTurnIdx() {   // the first mover rotates each round, because going second lets you see the score to beat
+    const n = players.length, live = players.filter(fAlive);
+    if (!live.length || (n > 1 && live.length <= 1)) return -1;
+    const lo = Math.min(...live.map(fTurns));
+    for (let k = 0; k < n; k++) { const i = (lo + k) % n; if (fAlive(players[i]) && fTurns(players[i]) === lo) return i; }
+    return -1;
+  }
+  function fmt(n) {   // 1,250 then 12.5K, 3.4M, 6.1T and onward
+    if (typeof n !== 'number' || !isFinite(n)) return '\u221e';
+    const a = Math.abs(n);
+    if (a < 10000) return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const U = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+    let k = Math.min(U.length, Math.floor(Math.log10(a) / 3)), v = n / Math.pow(1000, k);
+    if (Math.abs(v) >= 999.5 && k < U.length) { k++; v /= 1000; }
+    if (Math.abs(v) >= 999.5) return n.toExponential(1).replace('+', '');
+    const t = Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
+    return (t.includes('.') ? t.replace(/\.?0+$/, '') : t) + U[k - 1];
+  }
+  const upsOf = p => isFight() ? (p && p.f ? p.f.ups : [[], [], [], [], []]) : noUps().map((_, k) => p && p.ups && p.ups[k] ? [p.ups[k]] : []);
+  const stackText = us => us.filter((u, k) => us.indexOf(u) === k).map(u => POWERS[u].name + (us.filter(x => x === u).length > 1 ? ' \u00d7' + us.filter(x => x === u).length : '')).join(', ');
+  const upsText = p => DICE.map((dc, k) => upsOf(p)[k].length ? dc[0] + ': ' + stackText(upsOf(p)[k]) : '').filter(Boolean).concat(isFight() && p.f && p.f.pas.length ? [stackText(p.f.pas)] : []).join('; ');
+  function fightLast() {   // what the last settled round did, in a sentence
+    const latest = Math.max(0, ...players.map(p => p.f ? p.f.rr : 0));
+    if (!latest) return '';
+    const inIt = players.filter(p => p.f && p.f.rr === latest), hurt = inIt.filter(p => p.f.lh > 0), fine = inIt.filter(p => p.f.lh === 0), live = players.filter(fAlive);
+    if (fightOver()) { const out = inIt.filter(p => !fAlive(p)); return `${out.map(p => p.name).join(' and ') || 'Everyone else'} ${out.length > 1 ? 'are' : 'is'} out. ${live[0] ? live[0].name : 'Nobody'} wins.`; }
+    let t = !hurt.length ? 'Dead even. Nobody bleeds.'
+      : inIt.length === 2 ? `${fine[0].name} ${fmt(fine[0].f.ls)} beats ${hurt[0].name} ${fmt(hurt[0].f.ls)}. ${hurt[0].name} loses ${hurt[0].f.lh}.`
+      : hurt.map(p => `${p.name} loses ${p.f.lh}`).join(', ') + '.';
+    if (latest % FBOX.length === 0 && live.every(p => fFilled(p) === 0)) t += ` New card: scores \u00d7${fmt(FIGHT.stakes)}, hits up to ${FIGHT.maxHit + FIGHT.hitUp * live[0].f.laps}.`;
+    return t;
+  }
+  const fightSnap = () => pushUndo({ kind: 'snap', players: JSON.stringify(players), dice: diceCopy() });
+  function fightCommit(pi, catId, scratch) {
+    eggOff(); fightSnap();
+    const res = fightApply(players, pi, catId, roller ? roller.dice : null, scratch);
+    picker = null; justScored = { p: pi, id: catId };
+    save(); render();
+    if (!res.settled) { if (res.got > 0) sfx.land(2, 5); else sfx.scratch(); return; }
+    if (res.over) {
+      egg({ rank: 3, end: true, mood: 'glad', text: fightLast() });
+      setTimeout(() => { if (view === 'pad' && fightOver()) { sfx.win(); shake(3); burst(); } }, 260);
+    } else {
+      if (res.top > 0) sfx.land(3, 5); else sfx.scratch();
+      if (players.some(p => p.f.lh > 0)) shake(2);
+      egg({ mood: 'glad', text: fightLast() });
+    }
+  }
+  function renderFightPick(pi, cat) {
+    const p = players[pi], cur = p.scores[cat.id];
+    sheetTitle.textContent = `${p.name}: ${cat.label}`;
+    opts.innerHTML = ''; opts.className = 'opts one';
+    const btn = (label, cls, fn) => { const b = el('button', 'opt' + cls, label); b.onclick = fn; opts.appendChild(b); };
+    if (cur !== null) {
+      opts.appendChild(el('p', 'sheetnote', (cur === 0 ? 'Scratched on this card.' : `Scored ${fmt(cur)} on this card.`) + (fightOver() ? '' : ' The box opens again when the card wipes.')));
+    } else if (fightOver() || !fAlive(p)) {
+      opts.appendChild(el('p', 'sheetnote', 'The fight is over.'));
+    } else if (!roller) {
+      opts.appendChild(el('p', 'sheetnote', 'Roll first. The app works out the points from the dice and multiplies them.'));
+      btn('Roll dice', ' main', () => openRoller());
+      btn('Set real dice by hand', '', () => openRoller(true));
+      btn('Scratch it', ' scratch', () => fightCommit(pi, cat.id, true));
+    } else {
+      const strip = el('div', 'mydice', '<span>Your dice</span>');
+      roller.dice.forEach((f, k) => strip.appendChild(die(f, k)));
+      strip.setAttribute('aria-label', 'Your dice: ' + roller.dice.map((f, k) => DICE[k][0] + ' ' + f).join(', '));
+      opts.appendChild(strip);
+      const t = fightTurn(cat.id, roller.dice, p.f);
+      if (t.notes.length) opts.appendChild(el('p', 'sheetnote', esc(t.notes.join(', ')) + '.'));
+      if (t.pts > 0) {
+        opts.appendChild(el('p', 'fsum', `${t.pts} ${t.pts === 1 ? 'point' : 'points'} \u00d7 ${fmt(t.factor)}`));
+        btn('Score ' + fmt(t.total), ' main', () => fightCommit(pi, cat.id, false));
+      } else opts.appendChild(el('p', 'sheetnote', 'This roll scores nothing here.'));
+      if (t.gain) opts.appendChild(el('p', 'sheetnote', `Spark: your multiplier goes up by ${t.gain} after this turn.`));
+      btn('Scratch it', ' scratch', () => fightCommit(pi, cat.id, true));
+    }
+    openSheet();
+  }
+  function renderFightDraft(ds) {
+    const p = players[ds.who];
+    opts.innerHTML = ''; opts.className = 'opts one';
+    if (!ds.cards.includes(draft.card)) draft.card = null;
+    const take = (id, k) => {
+      eggOff(); fightSnap();
+      fightPick(p.f, id, k, ds.round); draft = null; save(); render();
+      egg({ mood: 'glad', text: POWERS[id].nodie ? `${p.name} takes ${POWERS[id].name}.` : `${p.name} puts ${POWERS[id].name} on ${DICE[k][0].toLowerCase()}.` });
+    };
+    if (!draft.card) {
+      sheetTitle.textContent = `${p.name}: pick an upgrade`;
+      opts.appendChild(el('p', 'sheetnote', 'Upgrades stack. Put several on one die and they all count.'));
+      ds.cards.forEach(id => {
+        const b = el('button', 'opt upcard', esc(POWERS[id].name) + '<small>' + esc(POWERS[id].rule) + '</small>');
+        b.onclick = () => { if (POWERS[id].nodie) take(id, null); else { draft.card = id; sfx.tap(); renderSheet(); } };
+        opts.appendChild(b);
+      });
+    } else {
+      const id = draft.card;
+      sheetTitle.textContent = `${p.name}: put ${POWERS[id].name} on which die?`;
+      opts.appendChild(el('p', 'sheetnote', esc(POWERS[id].rule)));
+      const row = el('div', 'rollrow power');
+      DICE.forEach((dc, k) => {
+        const b = el('button', ''), have = p.f.ups[k];
+        const dEl = die(5, k); dEl.classList.add('big'); b.appendChild(dEl);
+        const spent = ['flip', 'evens', 'wild'].includes(id) && have.includes(id);   // a second one on the same die would do nothing
+        b.appendChild(el('span', '', spent ? 'Has it' : have.length ? have.length + ' on it' : dc[0]));
+        b.disabled = spent;
+        b.setAttribute('aria-label', dc[0] + ' die' + (have.length ? ', has ' + stackText(have) : ''));
+        b.onclick = () => take(id, k);
+        row.appendChild(b);
+      });
+      opts.appendChild(row);
+      const back = el('button', 'opt clear', 'Back'); back.onclick = () => { draft.card = null; renderSheet(); };
+      opts.appendChild(back);
+    }
+    openSheet();
+  }
+  function renderFightUps(pi) {
+    const p = players[pi];
+    sheetTitle.textContent = p.name + ': upgrades';
+    opts.innerHTML = ''; opts.className = 'opts one';
+    opts.appendChild(el('p', 'fsum', `Multiplier \u00d7${fmt(p.f.mult * Math.pow(FIGHT.stakes, p.f.laps))}, life ${fmt(Math.max(0, p.f.hp))}`));
+    DICE.forEach((dc, k) => {
+      const line = el('div', 'upline'); line.appendChild(die(5, k));
+      line.appendChild(el('span', '', p.f.ups[k].length ? '<b>' + esc(stackText(p.f.ups[k])) + '</b>' : dc[0] + ': nothing yet'));
+      opts.appendChild(line);
+    });
+    if (p.f.pas.length) opts.appendChild(el('p', 'sheetnote', 'Also: ' + esc(stackText(p.f.pas)) + '.'));
+    opts.appendChild(el('p', 'sheetnote', 'A new upgrade after every round. The loser of the round picks first.'));
+    openSheet();
+  }
   function renderDraft(ds) {
+    if (ds.fight) { renderFightDraft(ds); return; }
     const p = players[ds.who];
     opts.innerHTML = ''; opts.className = 'opts one';
     if (!ds.cards.includes(draft.card)) draft.card = null;
@@ -1392,6 +1643,7 @@
     openSheet();
   }
   function renderUps(pi) {
+    if (isFight()) { renderFightUps(pi); return; }
     const p = players[pi];
     sheetTitle.textContent = p.name + ': upgrades';
     opts.innerHTML = ''; opts.className = 'opts one';
@@ -1430,7 +1682,7 @@
     openSheet();
   }
   function renderRoller() {
-    const pw = !!M().power, hand = !!roller.hand, mine = pw ? (players[whoseTurn()] || {}).ups || noUps() : noUps();
+    const pw = !!M().power, hand = !!roller.hand, mine = pw ? upsOf(players[whoseTurn()]) : [[], [], [], [], []];
     if (hand) sheetTitle.textContent = 'Set your real dice';
     else sheetTitle.innerHTML = 'Roll ' + roller.rolls + ' of 3<span class="pipsleft" aria-hidden="true">' + [1,2,3].map(k => '<i' + (k <= roller.rolls ? ' class="used"' : '') + '></i>').join('') + '</span>';
     opts.innerHTML = ''; opts.className = 'opts one';
@@ -1439,12 +1691,12 @@
     roller.dice.forEach((f, i) => {
       const held = roller.held[i];
       const b = el('button', held ? 'isheld' : '');
-      b.setAttribute('aria-label', (pw ? DICE[i][0] + ' die' : 'Die') + ' showing ' + f + (mine[i] ? ', ' + POWERS[mine[i]].name : '')); b.setAttribute('aria-pressed', held);
+      b.setAttribute('aria-label', (pw ? DICE[i][0] + ' die' : 'Die') + ' showing ' + f + (mine[i].length ? ', ' + stackText(mine[i]) : '')); b.setAttribute('aria-pressed', held);
       const dEl = die(f, pw ? i : null); dEl.classList.add('big'); if (held) dEl.classList.add('held');
       if (roller.fresh.includes(i)) { dEl.classList.add('tumble'); dEl.style.animationDelay = roller.fresh.indexOf(i) * rollGap() + 'ms'; }
       b.appendChild(dEl);
       b.appendChild(el('span', '', hand ? 'Tap' : last ? '&nbsp;' : held ? 'Held' : 'Hold'));
-      if (pw) b.appendChild(el('span', 'uptag', mine[i] ? esc(POWERS[mine[i]].name) : ''));
+      if (pw) b.appendChild(el('span', 'uptag', mine[i].length === 1 ? esc(POWERS[mine[i][0]].name) : mine[i].length ? mine[i].length + ' upgrades' : ''));
       b.onclick = hand ? () => { roller.dice[i] = roller.dice[i] % 6 + 1; sfx.tap(); renderSheet(); keepDice(); }
         : () => { if (last) return; roller.held[i] = !roller.held[i]; sfx.hold(roller.held[i]); renderSheet(); keepDice(); };
       row.appendChild(b);
@@ -1507,6 +1759,7 @@
     const p = players[picker.p], cat = picker.cat;
     if (cat.snack) { renderSnack(picker.p); return; }
     if (cat.upsView) { renderUps(picker.p); return; }
+    if (isFight()) { renderFightPick(picker.p, cat); return; }
     if (M().power) { renderPowerPick(picker.p, cat); return; }
     const cur = p.scores[cat.id];
     sheetTitle.textContent = `${p.name}: ${cat.label}`;
@@ -1638,7 +1891,10 @@
         players = normalize(row.data.players, mode);
         // their score lands on this phone too
         const goes = [];
-        if (old && oldMode === mode && old.length === players.length) players.forEach((p, i) => {
+        if (old && mode === 'fight') {
+          const was = Math.max(0, ...old.map(p => p.f ? p.f.rr : 0)), now = Math.max(0, ...players.map(p => p.f ? p.f.rr : 0));
+          if (oldMode === mode && now > was) goes.push(() => { const t = fightLast(); if (!t) return; if (fightOver()) { egg({ rank: 3, end: true, mood: 'glad', text: t }); sfx.win(); shake(3); burst(); } else egg({ mood: 'glad', text: t }); });
+        } else if (old && oldMode === mode && old.length === players.length) players.forEach((p, i) => {
           if (p.name !== old[i].name) return;
           const fresh = idsFor(mode).filter(id => old[i].scores[id] === null && p.scores[id] !== null);
           if (fresh.length === 1) justScored = { p: i, id: fresh[0] };
@@ -1700,6 +1956,7 @@
     half: '<h3>Half & Half</h3><p>Classic scoring, but the entire upper section must be finished before any lower box opens. Forces early sacrifice decisions the free-order game lets you dodge. Lower boxes stay dimmed until your upper six are done.</p>',
     yatzy: '<h3>Nordic Yatzy</h3><p>The Scandinavian original \u2014 fifteen boxes. Upper section is the same, but the bonus at 63+ is worth 50.</p><p>Lower: One pair (sum of the two), Two pairs (sum of all four), Three of a kind (sum of the three only), Four of a kind (sum of the four), Small straight is exactly 1-2-3-4-5 for 15, Large straight exactly 2-3-4-5-6 for 20, Full house scores all five dice, Chance, Yatzy 50. No extra-yatzy bonuses.</p>',
     power: '<h3>Power Dice</h3><p>Classic scoring with five dice you can tell apart: red, blue, green, yellow and black. Roll on screen, or roll real dice and set them by hand.</p><p>After rounds 3, 6 and 9, upgrades go face up. Whoever is behind picks first. Your pick goes on one die for the rest of the game and only counts on your turns. Nobody else can take the same upgrade.</p><p>An upgrade never changes what a die rolls, only how it counts. The app works out the score when you tap a box.</p>' + POWER_IDS.map(k => '<p><b>' + POWERS[k].name + '.</b> ' + POWERS[k].rule + '</p>').join(''),
+    fight: '<h3>Sudden Mustache</h3><p>A fight. Everyone starts with ' + FIGHT.life + ' life, and at zero you are out. Last one standing wins.</p><p>Each turn you roll, tap a box, and score its points times your multiplier. When everyone has gone, whoever scored lower takes a hit of up to ' + FIGHT.maxHit + ' life. The closer you came to the top score, the smaller the hit; a scratch takes all of it. Who goes first swaps every round.</p><p>After every round each player picks an upgrade, and the loser of the round picks first. Upgrades stack without limit: put several on one die and they all count.</p><p>A box cannot be used again until the card is full. Then the card wipes, every score is worth a billion times more, and hits go up by ' + FIGHT.hitUp + ': up to ' + (FIGHT.maxHit + FIGHT.hitUp) + ' on the second card, ' + (FIGHT.maxHit + 2 * FIGHT.hitUp) + ' on the third.</p>' + FIGHT_IDS.map(k => '<p><b>' + POWERS[k].name + '.</b> ' + POWERS[k].rule + '</p>').join(''),
     triple: '<h3>Triple (read-only)</h3><p>Three score columns worth 1\u00d7, 2\u00d7, and 3\u00d7 \u2014 you fill all boxes in all three, steering big rolls to the 3\u00d7 column. Not built into this pad; play it as three separate games and multiply the totals.</p>',
   };
   const rulesModal = document.getElementById('rulesModal');
@@ -1719,6 +1976,7 @@
     half: 'Finish the whole upper section before the lower opens.',
     yatzy: 'Scandinavian card: pairs, exact straights, 15 boxes, bonus 50.',
     power: 'Five colored dice. Pick upgrades after rounds 3, 6 and 9.',
+    fight: 'A fight to the death. Scores multiply, upgrades stack, the numbers get silly.',
   };
   function openVariantPicker() {
     variantList.innerHTML = '';
@@ -1823,14 +2081,15 @@
         if (!ps.length) return;
         const rFilled = p => rIds.filter(id => p.scores[id] !== null).length;
         const rBonus = p => UPPER.reduce((t,c) => t + (p.scores[c.id] ?? 0), 0) >= 63 ? MODES[rm].bonus : 0;
-        const totals = ps.map(p => UPPER.concat(lowerFor(rm)).reduce((t,c) => t + (p.scores[c.id] ?? 0), 0) + rBonus(p) + (MODES[rm].extra ? p.extraFives*100 : 0));
-        const done = ps.every(p => rFilled(p) === rIds.length);
-        if (done) past.push({ code: row.code, names: ps.map(p => p.name), totals });
+        const isF = !!MODES[rm].fight;
+        const totals = ps.map(p => isF ? Math.max(0, p.f.hp) : UPPER.concat(lowerFor(rm)).reduce((t,c) => t + (p.scores[c.id] ?? 0), 0) + rBonus(p) + (MODES[rm].extra ? p.extraFives*100 : 0));
+        const done = isF ? ps.length > 1 && ps.filter(fAlive).length <= 1 : ps.every(p => rFilled(p) === rIds.length);
+        if (done && !isF) past.push({ code: row.code, names: ps.map(p => p.name), totals });
         const d = new Date(row.updated_at), hi = Math.max(...totals);
         const when = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-        const progress = done ? '' : ', round ' + (Math.min(...ps.map(rFilled)) + 1) + ' of ' + rIds.length;
+        const progress = done ? '' : isF ? ', round ' + (Math.max(...ps.map(p => p.f.rr)) + 1) : ', round ' + (Math.min(...ps.map(rFilled)) + 1) + ' of ' + rIds.length;
         const rowEl = el('div', 'gamerow');
-        const open = el('button', 'open', ps.map((p, j) => '<div class="side' + (done && totals[j] === hi ? ' win' : '') + '" style="--pc:' + hue(j, ps) + '"><span>' + esc(p.name) + '</span><b>' + totals[j] + '</b></div>').join('') +
+        const open = el('button', 'open', ps.map((p, j) => '<div class="side' + (done && totals[j] === hi ? ' win' : '') + '" style="--pc:' + hue(j, ps) + '"><span>' + esc(p.name) + '</span><b>' + (isF ? fmt(totals[j]) : totals[j]) + '</b></div>').join('') +
           '<div class="meta">' + MODES[rm].name + progress + ', ' + when + '</div>');
         open.onclick = () => openGame(row.code, ps, rm);
         rowEl.appendChild(open);
