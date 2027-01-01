@@ -88,7 +88,7 @@
 
   .die { width: 23px; height: 23px; border-radius: 6px; background: var(--white); display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); padding: 3.5px; flex-shrink: 0; }
   .die i { display: block; }
-  .die i.on { background: var(--ink); border-radius: 50%; width: 4px; height: 4px; margin: auto; }
+  .die i.on { background: var(--pip, var(--ink)); border-radius: 50%; width: 4px; height: 4px; margin: auto; }
   .stepper { display: flex; align-items: center; gap: 5px; }
   .stepper span { font-weight: 800; font-size: 17px; min-width: 14px; text-align: center; }
   .mini { width: 32px; height: 32px; border-radius: 9px; border: none; background: var(--raise2); color: var(--white); font-size: 18px; font-weight: 700; line-height: 1; padding: 0; }
@@ -217,6 +217,16 @@
   .sheet-top .tools { display: flex; align-items: center; gap: 4px; flex: none; }
   .mydice { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin: 0 0 3px; font-size: 13.5px; font-weight: 600; color: var(--soft); }
   .mydice .die { width: 27px; height: 27px; border-radius: 7px; padding: 4px; }
+  .rollrow.power .die.held { background: var(--white); box-shadow: 0 0 0 4px var(--pc), 0 6px 0 4px var(--ink); }
+  .rollrow button .uptag { font-size: 11.5px; font-weight: 700; color: var(--white); min-height: 14px; margin-top: -6px; }
+  .rollrow button:disabled { opacity: .45; }
+  .upsrow { width: 100%; height: 100%; min-height: 32px; border: none; border-radius: 9px; background: var(--raise); display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; }
+  .upsrow i { width: 15px; height: 15px; border-radius: 4px; background: var(--white); color: var(--pip); font-style: normal; font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; opacity: .38; }
+  .upsrow i.has { opacity: 1; }
+  .opts.one .opt.upcard { text-align: left; padding: 10px 14px; min-height: 64px; font-size: 22px; }
+  .opts.one .opt.upcard small { display: block; font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--soft); margin-top: 2px; }
+  .upline { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; font-size: 14.5px; line-height: 1.3; color: var(--soft); }
+  .upline b { color: var(--white); }
   .sheetnote { margin: 0 0 4px; font-size: 14.5px; line-height: 1.4; color: var(--soft); }
   .chip { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; padding: 6px 13px; border-radius: 999px; background: var(--white); color: var(--ink); font-size: 26px; line-height: 1; will-change: transform; }
   .chip.gold { background: linear-gradient(112deg, var(--pink), var(--sun), var(--mint), var(--sky)); }
@@ -260,7 +270,7 @@
       <a class="tile t3" href="odds.html">The Odds<small>What the dice really do</small></a>
       <button class="tile t4" id="allRulesBtn">Rulebook<small>Every version explained</small></button>
     </div>
-    <div class="ver">v1231f</div>
+    <div class="ver">v0101a</div>
   </div>
 </div>
 
@@ -378,7 +388,55 @@
     ordered: { name:'In Order', tag:'In order', lower:LOWER, bonus:35, extra:true, order:'strict' },
     half:    { name:'Half & Half', tag:'Half+half', lower:LOWER, bonus:35, extra:true, order:'half' },
     yatzy:   { name:'Nordic Yatzy', tag:'Yatzy', lower:YLOWER, bonus:50, extra:false, order:'free' },
+    power:   { name:'Power Dice', tag:'Power', lower:LOWER, bonus:35, extra:true, order:'free', power:true },
   };
+  // Power Dice: five dice you can tell apart, and upgrades that change how one die counts (never how it rolls)
+  const DICE = [['Red', '#E63946'], ['Blue', '#2D6BF0'], ['Green', '#1FA463'], ['Yellow', '#E0A100'], ['Black', '#1B1440']];
+  const POWERS = {
+    flip:   { name: 'Flip',      rule: 'Its 1 counts as a 6.' },
+    evens:  { name: 'Evens',     rule: 'Its odd numbers count one higher: 1 as 2, 3 as 4, 5 as 6.' },
+    double: { name: 'Double',    rule: 'Its pips count twice in Three of a kind, Four of a kind and Chance.' },
+    twin:   { name: 'Twin',      rule: 'In Ones, Twos, Threes and Fours it counts as two dice when it matches.' },
+    wild:   { name: 'Wild run',  rule: 'In a straight it can be any number.' },
+    lucky:  { name: 'Lucky six', rule: 'When it shows a 6, the box you score gets 3 more. Not the Mustache.' },
+    anchor: { name: 'Anchor',    rule: 'Three or four of a kind scores 10 more when it is one of the matching dice.' },
+    host:   { name: 'Landlord',  rule: 'A full house scores 40 when it is one of the three.' },
+    runner: { name: 'Runner',    rule: 'A straight scores 10 more when it is part of the run.' },
+  };
+  const POWER_IDS = ['flip', 'evens', 'double', 'twin', 'wild', 'lucky', 'anchor', 'host', 'runner'];
+  const noUps = () => [null, null, null, null, null];
+  function powerScore(catId, dice, ups) {
+    const has = (i, k) => ups[i] === k, notes = [];
+    const e = dice.map((f, i) => has(i, 'flip') && f === 1 ? 6 : has(i, 'evens') && f % 2 ? f + 1 : f);   // what each die counts as
+    e.forEach((f, i) => { if (f !== dice[i]) notes.push(`${DICE[i][0]} counts as ${f}`); });
+    const count = f => e.filter(x => x === f).length;
+    const sum = () => e.reduce((t, f, i) => { if (has(i, 'double')) notes.push(`Double +${f}`); return t + f * (has(i, 'double') ? 2 : 1); }, 0);
+    const up = UPPER.find(c => c.id === catId);
+    let score = 0;
+    if (up) {
+      e.forEach((f, i) => { if (f !== up.face) return; score += up.face; if (has(i, 'twin') && up.face <= 4) { score += up.face; notes.push(`Twin +${up.face}`); } });
+    } else if (catId === 'three' || catId === 'four') {
+      const face = [6, 5, 4, 3, 2, 1].find(f => count(f) >= (catId === 'three' ? 3 : 4));
+      if (face) { score = sum(); if (e.some((f, i) => f === face && has(i, 'anchor'))) { score += 10; notes.push('Anchor +10'); } }
+    } else if (catId === 'fullHouse') {
+      const three = [1, 2, 3, 4, 5, 6].find(f => count(f) === 3), two = [1, 2, 3, 4, 5, 6].find(f => count(f) === 2);
+      if (three && two) { score = 25; if (e.some((f, i) => f === three && has(i, 'host'))) { score = 40; notes.push('Landlord makes it 40'); } }
+    } else if (catId === 'smStraight' || catId === 'lgStraight') {
+      const len = catId === 'smStraight' ? 4 : 5, solid = e.filter((_, i) => !has(i, 'wild')), wilds = 5 - solid.length, ri = ups.indexOf('runner');
+      let found = false, plain = false, ran = false;
+      for (let a = 1; a + len - 1 <= 6; a++) {
+        const run = []; for (let k = 0; k < len; k++) run.push(a + k);
+        if (run.every(x => e.includes(x))) plain = true;
+        if (run.filter(x => !solid.includes(x)).length > wilds) continue;
+        found = true; if (ri >= 0 && run.includes(e[ri])) ran = true;
+      }
+      if (found) { score = len === 4 ? 30 : 40; if (!plain) notes.push('Wild run fills the gap'); if (ran) { score += 10; notes.push('Runner +10'); } }
+    } else if (catId === 'fiveKind') { if (count(e[0]) === 5) score = 50; }
+    else if (catId === 'chance') score = sum();
+    const li = ups.indexOf('lucky');
+    if (score > 0 && catId !== 'fiveKind' && li >= 0 && e[li] === 6) { score += 3; notes.push('Lucky six +3'); }
+    return { score, notes };
+  }
   let mode = 'classic';
   const M = () => MODES[mode] || MODES.classic;
   const lowerFor = m => (MODES[m] || MODES.classic).lower;
@@ -388,7 +446,7 @@
   const PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
 
   const blank = (m) => { const s = {}; idsFor(m || mode).forEach(id => s[id] = null); return s; };
-  const mkPlayer = (name, color) => ({ name, scores: blank(mode), extraFives: 0, color: okColor(color), snack: false, log: [] });
+  const mkPlayer = (name, color) => ({ name, scores: blank(mode), extraFives: 0, color: okColor(color), snack: false, log: [], ups: noUps() });
   // each player owns a color; unpicked ones go by seat
   const COLORS = [['Pink', '#FF5C9A'], ['Sky', '#4CB8FF'], ['Sun', '#FFC233'], ['Mint', '#3DDC97'], ['Violet', '#A98BFF'], ['Orange', '#FF8A3D']];
   function okColor(c) { return Number.isInteger(c) && c >= 0 && c < 6 ? c : null; }
@@ -425,6 +483,7 @@
       color: okColor(p.color),
       snack: !!p.snack,
       log: Array.isArray(p.log) ? p.log.filter(x => typeof x === 'string') : [],
+      ups: noUps().map((_, k) => Array.isArray(p.ups) && POWERS[p.ups[k]] ? p.ups[k] : null),
     }));
   }
   function load() {
@@ -445,8 +504,9 @@
   let view = 'pad';
   let justScored = null; // { p, id } -> one pop animation
 
-  function die(face) {
+  function die(face, ci) {
     const d = el('div', 'die');
+    if (ci != null && DICE[ci]) d.style.setProperty('--pip', DICE[ci][1]);
     for (let i = 0; i < 9; i++) d.appendChild(el('i', PIPS[face].includes(i) ? 'on' : ''));
     return d;
   }
@@ -506,7 +566,8 @@
         b.setAttribute('aria-label', `${p.name}, ${cat.label}, ${v === null ? 'open' : v === 0 ? 'scratched' : v}`);
         b.onclick = () => {
           if (!unlocked) return;
-          joker = null; sfx.tap();
+          if (v === null && draftState()) { openDraft(); return; }
+          joker = null; draft = null; sfx.tap();
           picker = (picker && picker.p === i && picker.cat.id === cat.id) ? null : { p: i, cat };
           render();
         };
@@ -547,6 +608,20 @@
       });
     }
 
+    if (M().power) {
+      grid.appendChild(el('div', 'lbl', '<div>Upgrades<small>tap to read them</small></div>'));
+      players.forEach((p, i) => {
+        const c = el('div', 'cell' + tc(i));
+        c.style.setProperty('--pc', hue(i));
+        const b = el('button', 'upsrow');
+        DICE.forEach((dc, k) => { const t = el('i', p.ups[k] ? 'has' : '', p.ups[k] ? POWERS[p.ups[k]].name[0] : '\u2022'); t.style.setProperty('--pip', dc[1]); b.appendChild(t); });
+        b.dataset.box = i + ':ups';
+        b.setAttribute('aria-label', `${p.name}, upgrades: ${p.ups.map((u, k) => u ? DICE[k][0] + ' ' + POWERS[u].name : '').filter(Boolean).join(', ') || 'none yet'}`);
+        b.onclick = () => { joker = null; draft = null; sfx.tap(); picker = (picker && picker.p === i && picker.cat.upsView) ? null : { p: i, cat: UPSVIEW }; render(); };
+        c.appendChild(b); grid.appendChild(c);
+      });
+    }
+
     // ground snack: dice that hit the floor get rolled again, but once a game a floor roll may stand
     grid.appendChild(el('div', 'lbl', '<div>Ground snack<small>keep a floor roll, once</small></div>'));
     players.forEach((p, i) => {
@@ -563,7 +638,8 @@
     const big = $('dockBig'), small = $('dockSmall');
     const over = allDone && n > 1;
     $('rollBtn').style.display = allDone ? 'none' : '';
-    $('rollBtn').textContent = roller ? 'Show dice' : 'Roll dice';
+    const dr = draftState();
+    $('rollBtn').textContent = dr ? 'Pick upgrade' : roller ? 'Show dice' : 'Roll dice';
     document.querySelector('.mark').classList.toggle('crown', view === 'pad' && players.some(q => q.extraFives >= 2));
     $('undoBtn').style.display = undoStack.length ? '' : 'none';
     keepDice();
@@ -576,11 +652,12 @@
     } else {
       big.textContent = allDone ? 'Final: ' + totals[0] : n > 1 ? players[turnIdx].name + '’s turn' : players[0].name;
       small.textContent = allDone ? 'All boxes filled' : `Round ${Math.min(...counts) + 1} of ${boxes}`;
+      if (dr) { big.textContent = 'Upgrade time'; small.textContent = `${players[dr.who].name} picks${players.filter(q => upCount(q) === dr.round).length === n && n > 1 ? ' first' : ''}, upgrade ${dr.round + 1} of 3`; }
     }
     if (view === 'pad') {
       $('subline').textContent = M().name;
       const host = turnIdx >= 0 ? turnIdx : over && totals.filter(t => t === max).length === 1 ? totals.indexOf(max) : 0;
-      sheet.style.setProperty('--pc', hue(picker ? picker.p : joker ? joker.p : host));
+      sheet.style.setProperty('--pc', hue(draft && dr ? dr.who : picker ? picker.p : joker ? joker.p : host));
       paintRoom(hue(host), grid.querySelector(`[data-tot="${host}"]`), Math.max(0, fxUntil - performance.now()));
     }
 
@@ -927,7 +1004,8 @@
       }
 
       if (up && !joker) {
-        if (v === up.face * 5 && p.scores[big] === 0) add(2.2, 'wasted-x', 'sad', `Five ${up.label.toLowerCase()}, and the ${bigName} box already scratched. Ouch.`);
+        if (mode === 'power') { /* upgrades change what a box can score, so no guessing at the dice */ }
+        else if (v === up.face * 5 && p.scores[big] === 0) add(2.2, 'wasted-x', 'sad', `Five ${up.label.toLowerCase()}, and the ${bigName} box already scratched. Ouch.`);
         else if (v === up.face * 5 && p.scores[big] === null) add(2.2, 'wasted', 'wry', `Five ${up.label.toLowerCase()} in ${up.label}? That was a ${bigName}.`);
         if (id === 'ones' && v === 1) add(1, 'one', 'wry', 'One. Singular.', "A single pip. You've brought a sample.");
         else if (id === 'twos' && v === 10) add(1, 'twos-10', 'wry', 'Aggressively even.');
@@ -948,7 +1026,7 @@
         else if (closed && u >= 58 && u < 62) add(1, 'bonus-near', 'sad', `${u}. So close to the bonus.`);
       }
       if (classic && id === 'four') {
-        if (v === 30 && p.scores.fiveKind !== 50) add(2.2, 'four-30', 'wry', 'Thirty? That is five sixes. That was a Mustache.');
+        if (v === 30 && p.scores.fiveKind !== 50 && mode !== 'power') add(2.2, 'four-30', 'wry', 'Thirty? That is five sixes. That was a Mustache.');
         else if (v >= 28) add(2, 'four-hi', 'glad', `${v} on four of a kind. Pretty damn good.`);
         else if (v === 6) add(2, 'four-6', 'wry', 'Quantity over quality. Respect.');
         else if (v === 11) add(2, 'four-11', 'wry', 'Double digits. Technically.');
@@ -961,7 +1039,7 @@
         else if (v <= 8) add(1, 'three-lo', 'wry', `Three of a kind for ${v}. Adorable.`);
       }
       if (id === 'chance') {
-        if (v === 30) add(2.2, 'chance-30', 'wry', p.scores[big] !== 50 ? `Thirty on Chance? That was a ${bigName}.` : 'Well, there goes my understanding of probability.');
+        if (v === 30 && mode !== 'power') add(2.2, 'chance-30', 'wry', p.scores[big] !== 50 ? `Thirty on Chance? That was a ${bigName}.` : 'Well, there goes my understanding of probability.');
         else if (v === 27) add(2, 'chance-27', 'wry', 'Chance? That looks suspiciously organized.');
         else if (v >= 28) add(2, 'chance-hi', 'glad', `${v} on Chance. That is how it is done.`);
         else if (v <= 10) add(2, 'chance-floor', 'sad', `${v} on Chance. The dice hate ${name} personally.`);
@@ -1212,7 +1290,7 @@
   const DICEKEY = 'scorepad:dice';
   function keepDice() {   // the dice survive a stray tap, the Games button, a refresh, or iOS reloading the app
     try {
-      if (roller) localStorage.setItem(DICEKEY, JSON.stringify({ code: gameCode, sig: roller.sig, dice: roller.dice, held: roller.held, rolls: roller.rolls }));
+      if (roller) localStorage.setItem(DICEKEY, JSON.stringify({ code: gameCode, sig: roller.sig, dice: roller.dice, held: roller.held, rolls: roller.rolls, hand: !!roller.hand }));
       else if (view === 'pad') localStorage.removeItem(DICEKEY);
     } catch (e) {}
   }
@@ -1220,12 +1298,12 @@
     try {
       const d = JSON.parse(localStorage.getItem(DICEKEY) || 'null');
       const ok = d && d.code === gameCode && d.sig === turnSig() && Array.isArray(d.dice) && d.dice.length === 5 && d.dice.every(f => f >= 1 && f <= 6) && d.rolls >= 1 && d.rolls <= 3;
-      roller = ok ? { dice: d.dice, held: [0,1,2,3,4].map(i => !!(d.held || [])[i]), rolls: d.rolls, fresh: [], sig: d.sig, open: false } : null;
+      roller = ok ? { dice: d.dice, held: [0,1,2,3,4].map(i => !!(d.held || [])[i]), rolls: d.rolls, fresh: [], sig: d.sig, open: false, hand: !!d.hand } : null;
     } catch (e) { roller = null; }
   }
   // ---- undo: the last few taps (a score, a roll, starting over, a ground snack) can be taken back ----
   let undoStack = [];
-  const diceCopy = () => roller ? { dice: roller.dice.slice(), held: roller.held.slice(), rolls: roller.rolls, fresh: [], sig: roller.sig, open: true } : null;
+  const diceCopy = () => roller ? { dice: roller.dice.slice(), held: roller.held.slice(), rolls: roller.rolls, fresh: [], sig: roller.sig, open: true, hand: !!roller.hand } : null;
   function pushUndo(u) { undoStack.push(u); if (undoStack.length > 20) undoStack.shift(); }
   function undo() {
     const u = undoStack.pop(); if (!u) return;
@@ -1237,6 +1315,9 @@
       roller = u.dice;
       const go = planFx(u.pi, old, p, wasOver);
       save(); render(); go();
+    } else if (u.kind === 'pick') {
+      const p = players[u.pi]; if (p) { p.ups[u.die] = null; save(); }
+      render();
     } else if (u.kind === 'snack') {
       const p = players[u.pi]; if (p) { p.snack = u.prev; save(); }
       render();
@@ -1245,29 +1326,138 @@
       if (u.kind === 'roll') egg({ mood: 'wry', text: 'Roll taken back. The mustache saw that.' });
     }
   }
-  function openRoller() {
-    picker = null; joker = null;
-    roller = { dice: [0,0,0,0,0].map(rollDie), held: [false,false,false,false,false], rolls: 1, fresh: [0,1,2,3,4], sig: turnSig(), open: true };
-    render(); rollFx([0,1,2,3,4]);
+  function openRoller(byHand) {
+    picker = null; joker = null; draft = null;
+    if (draftState()) { openDraft(); return; }
+    roller = { dice: byHand === true ? [1,1,1,1,1] : [0,0,0,0,0].map(rollDie), held: [false,false,false,false,false], rolls: 1, fresh: byHand === true ? [] : [0,1,2,3,4], sig: turnSig(), open: true, hand: byHand === true };
+    render(); if (!roller.hand) rollFx([0,1,2,3,4]);
+  }
+  const whoseTurn = () => { const c = players.map(filled); return players.length > 1 && !allFilled() ? c.indexOf(Math.min(...c)) : 0; };
+
+  // ---- Power Dice: the upgrade draft. After rounds 3, 6 and 9 some upgrades go face up and whoever is behind picks first. ----
+  let draft = null;   // { card } while the upgrade sheet is open
+  const UPSVIEW = { id: 'ups', label: 'Upgrades', upsView: true };
+  const upCount = p => (p.ups || []).filter(Boolean).length;
+  function draftState() {
+    if (!M().power || !players.length || allFilled()) return null;
+    const d = Math.min(...players.map(upCount)), n = players.length;
+    if (d >= 3 || Math.min(...players.map(filled)) < 3 * (d + 1)) return null;
+    const taken = new Set(players.flatMap(p => p.ups.filter(Boolean)));
+    let seed = hashOf('deck' + gameCode) || 1;                         // both phones shuffle the deck the same way
+    const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const deck = POWER_IDS.slice();
+    for (let k = deck.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [deck[k], deck[j]] = [deck[j], deck[k]]; }
+    const waiting = players.map((_, k) => k).filter(k => upCount(players[k]) === d);
+    const want = waiting.length + 1, cards = [];
+    for (let k = 0; k < deck.length && cards.length < want; k++) { const c = deck[((n + 1) * d + k) % deck.length]; if (!taken.has(c)) cards.push(c); }
+    if (!cards.length) return null;
+    waiting.sort((a, b) => total(players[a]) - total(players[b]) || b - a);   // behind picks first
+    return { round: d, cards, who: waiting[0] };
+  }
+  function openDraft() { picker = null; joker = null; if (roller) roller.open = false; draft = { card: null }; sfx.tap(); render(); }
+  function renderDraft(ds) {
+    const p = players[ds.who];
+    opts.innerHTML = ''; opts.className = 'opts one';
+    if (!ds.cards.includes(draft.card)) draft.card = null;
+    if (!draft.card) {
+      sheetTitle.textContent = `${p.name}: pick an upgrade`;
+      opts.appendChild(el('p', 'sheetnote', 'It goes on one die and stays for the rest of the game. It only counts on your turns.'));
+      ds.cards.forEach(id => {
+        const b = el('button', 'opt upcard', esc(POWERS[id].name) + '<small>' + esc(POWERS[id].rule) + '</small>');
+        b.onclick = () => { draft.card = id; sfx.tap(); renderSheet(); };
+        opts.appendChild(b);
+      });
+    } else {
+      const id = draft.card;
+      sheetTitle.textContent = `${p.name}: put ${POWERS[id].name} on which die?`;
+      opts.appendChild(el('p', 'sheetnote', esc(POWERS[id].rule)));
+      const row = el('div', 'rollrow power');
+      DICE.forEach((dc, k) => {
+        const b = el('button', '');
+        const dEl = die(5, k); dEl.classList.add('big'); b.appendChild(dEl);
+        b.appendChild(el('span', '', p.ups[k] ? esc(POWERS[p.ups[k]].name) : dc[0]));
+        b.disabled = !!p.ups[k];
+        b.setAttribute('aria-label', dc[0] + ' die' + (p.ups[k] ? ', already has ' + POWERS[p.ups[k]].name : ''));
+        b.onclick = () => {
+          pushUndo({ kind: 'pick', pi: ds.who, die: k });
+          p.ups[k] = id; draft = null; save(); render();
+          egg({ mood: 'glad', text: `${p.name} puts ${POWERS[id].name} on ${dc[0].toLowerCase()}.` });
+        };
+        row.appendChild(b);
+      });
+      opts.appendChild(row);
+      const back = el('button', 'opt clear', 'Back'); back.onclick = () => { draft.card = null; renderSheet(); };
+      opts.appendChild(back);
+    }
+    openSheet();
+  }
+  function renderUps(pi) {
+    const p = players[pi];
+    sheetTitle.textContent = p.name + ': upgrades';
+    opts.innerHTML = ''; opts.className = 'opts one';
+    DICE.forEach((dc, k) => {
+      const line = el('div', 'upline'); line.appendChild(die(5, k));
+      line.appendChild(el('span', '', p.ups[k] ? '<b>' + esc(POWERS[p.ups[k]].name) + '.</b> ' + esc(POWERS[p.ups[k]].rule) : dc[0] + ': no upgrade yet'));
+      opts.appendChild(line);
+    });
+    opts.appendChild(el('p', 'sheetnote', 'New upgrades come after rounds 3, 6 and 9.'));
+    openSheet();
+  }
+  function renderPowerPick(pi, cat) {
+    const p = players[pi], cur = p.scores[cat.id];
+    sheetTitle.textContent = `${p.name}: ${cat.label}`;
+    opts.innerHTML = ''; opts.className = 'opts one';
+    const btn = (label, cls, fn) => { const b = el('button', 'opt' + cls, label); b.onclick = fn; opts.appendChild(b); };
+    if (cur !== null) {
+      opts.appendChild(el('p', 'sheetnote', cur === 0 ? 'Scratched.' : `Scored ${cur}.`));
+      btn('Clear this box', ' clear', () => setScore(pi, cat.id, null));
+    } else if (!roller) {
+      opts.appendChild(el('p', 'sheetnote', 'Roll first. The app works out the score from the dice and your upgrades.'));
+      btn('Roll dice', ' main', () => openRoller());
+      btn('Set real dice by hand', '', () => openRoller(true));
+      btn('Scratch it', ' scratch', () => setScore(pi, cat.id, 0));
+    } else {
+      const strip = el('div', 'mydice', '<span>Your dice</span>');
+      roller.dice.forEach((f, k) => strip.appendChild(die(f, k)));
+      strip.setAttribute('aria-label', 'Your dice: ' + roller.dice.map((f, k) => DICE[k][0] + ' ' + f).join(', '));
+      opts.appendChild(strip);
+      const r = powerScore(cat.id, roller.dice, p.ups);
+      if (r.notes.length) opts.appendChild(el('p', 'sheetnote', esc(r.notes.join(', ')) + '.'));
+      if (r.score > 0) btn('Score ' + r.score, ' main', () => setScore(pi, cat.id, r.score));
+      else opts.appendChild(el('p', 'sheetnote', 'This roll scores nothing here.'));
+      btn('Scratch it', ' scratch', () => setScore(pi, cat.id, 0));
+    }
+    openSheet();
   }
   function renderRoller() {
-    sheetTitle.innerHTML = 'Roll ' + roller.rolls + ' of 3<span class="pipsleft" aria-hidden="true">' + [1,2,3].map(k => '<i' + (k <= roller.rolls ? ' class="used"' : '') + '></i>').join('') + '</span>';
+    const pw = !!M().power, hand = !!roller.hand, mine = pw ? (players[whoseTurn()] || {}).ups || noUps() : noUps();
+    if (hand) sheetTitle.textContent = 'Set your real dice';
+    else sheetTitle.innerHTML = 'Roll ' + roller.rolls + ' of 3<span class="pipsleft" aria-hidden="true">' + [1,2,3].map(k => '<i' + (k <= roller.rolls ? ' class="used"' : '') + '></i>').join('') + '</span>';
     opts.innerHTML = ''; opts.className = 'opts one';
     const last = roller.rolls >= 3;
-    const row = el('div', 'rollrow');
+    const row = el('div', 'rollrow' + (pw ? ' power' : ''));
     roller.dice.forEach((f, i) => {
       const held = roller.held[i];
       const b = el('button', held ? 'isheld' : '');
-      b.setAttribute('aria-label', 'Die showing ' + f); b.setAttribute('aria-pressed', held);
-      const dEl = die(f); dEl.classList.add('big'); if (held) dEl.classList.add('held');
+      b.setAttribute('aria-label', (pw ? DICE[i][0] + ' die' : 'Die') + ' showing ' + f + (mine[i] ? ', ' + POWERS[mine[i]].name : '')); b.setAttribute('aria-pressed', held);
+      const dEl = die(f, pw ? i : null); dEl.classList.add('big'); if (held) dEl.classList.add('held');
       if (roller.fresh.includes(i)) { dEl.classList.add('tumble'); dEl.style.animationDelay = roller.fresh.indexOf(i) * rollGap() + 'ms'; }
       b.appendChild(dEl);
-      b.appendChild(el('span', '', last ? '&nbsp;' : held ? 'Held' : 'Hold'));
-      b.onclick = () => { if (last) return; roller.held[i] = !roller.held[i]; sfx.hold(roller.held[i]); renderSheet(); keepDice(); };
+      b.appendChild(el('span', '', hand ? 'Tap' : last ? '&nbsp;' : held ? 'Held' : 'Hold'));
+      if (pw) b.appendChild(el('span', 'uptag', mine[i] ? esc(POWERS[mine[i]].name) : ''));
+      b.onclick = hand ? () => { roller.dice[i] = roller.dice[i] % 6 + 1; sfx.tap(); renderSheet(); keepDice(); }
+        : () => { if (last) return; roller.held[i] = !roller.held[i]; sfx.hold(roller.held[i]); renderSheet(); keepDice(); };
       row.appendChild(b);
     });
     roller.fresh = [];
     opts.appendChild(row);
+    if (hand) {
+      opts.appendChild(el('p', 'sheetnote', 'Tap each die until it matches the real one, then tap a box to score it.'));
+      const onscreen = el('button', 'opt clear', 'Roll on screen instead');
+      onscreen.onclick = () => { pushUndo({ kind: 'over', dice: diceCopy() }); openRoller(); };
+      opts.appendChild(onscreen);
+      openSheet(); return;
+    }
     const allHeld = roller.held.every(Boolean);
     const again = el('button', 'cta', last ? 'Tap a box to score it' : allHeld ? 'All five held' : roller.held.some(Boolean) ? 'Roll the other ' + roller.held.filter(h => !h).length : 'Roll all five');
     again.disabled = last || allHeld;
@@ -1283,6 +1473,11 @@
     const fresh = el('button', 'opt clear', 'Start the turn over');
     fresh.onclick = () => { pushUndo({ kind: 'over', dice: diceCopy() }); openRoller(); };
     opts.appendChild(fresh);
+    if (pw) {
+      const real = el('button', 'opt clear', 'Set real dice by hand');
+      real.onclick = () => { pushUndo({ kind: 'over', dice: diceCopy() }); openRoller(true); };
+      opts.appendChild(real);
+    }
     openSheet();
   }
 
@@ -1301,13 +1496,18 @@
 
   function renderSheet() {
     const under = roller && roller.open;
-    $('sheetClose').textContent = under && (picker || joker) ? 'Back to dice' : 'Close';
+    const ds = draft ? draftState() : null;
+    if (draft && !ds) draft = null;
+    $('sheetClose').textContent = !draft && under && (picker || joker) ? 'Back to dice' : 'Close';
     $('sheetUndo').style.display = undoStack.length ? '' : 'none';
+    if (draft) { renderDraft(ds); return; }
     if (joker) { renderJoker(); return; }
     if (picker && !players[picker.p]) picker = null;
     if (!picker) { if (under) renderRoller(); else closeSheet(); return; }
     const p = players[picker.p], cat = picker.cat;
     if (cat.snack) { renderSnack(picker.p); return; }
+    if (cat.upsView) { renderUps(picker.p); return; }
+    if (M().power) { renderPowerPick(picker.p, cat); return; }
     const cur = p.scores[cat.id];
     sheetTitle.textContent = `${p.name}: ${cat.label}`;
     let values;
@@ -1346,8 +1546,8 @@
     const go = planFx(pi, old, p, wasOver);
     save(); render(); go();
   }
-  document.getElementById('sheetClose').onclick = () => { if (picker || joker) { picker = null; joker = null; } else if (roller) roller.open = false; render(); };
-  document.getElementById('rollBtn').onclick = () => { if (roller) { picker = null; joker = null; roller.open = true; sfx.tap(); render(); } else openRoller(); };
+  document.getElementById('sheetClose').onclick = () => { if (draft) draft = null; else if (picker || joker) { picker = null; joker = null; } else if (roller) roller.open = false; render(); };
+  document.getElementById('rollBtn').onclick = () => { if (draftState()) openDraft(); else if (roller) { picker = null; joker = null; roller.open = true; sfx.tap(); render(); } else openRoller(); };
   document.getElementById('undoBtn').onclick = undo;
   document.getElementById('sheetUndo').onclick = undo;
 
@@ -1499,6 +1699,7 @@
     ordered: '<h3>In Order</h3><p>Classic scoring, one twist: boxes must be filled top to bottom \u2014 Ones first, Chance last. No skipping. Straights and the five-of-a-kind become genuinely painful, which is the point. Locked boxes are dimmed on the pad.</p>',
     half: '<h3>Half & Half</h3><p>Classic scoring, but the entire upper section must be finished before any lower box opens. Forces early sacrifice decisions the free-order game lets you dodge. Lower boxes stay dimmed until your upper six are done.</p>',
     yatzy: '<h3>Nordic Yatzy</h3><p>The Scandinavian original \u2014 fifteen boxes. Upper section is the same, but the bonus at 63+ is worth 50.</p><p>Lower: One pair (sum of the two), Two pairs (sum of all four), Three of a kind (sum of the three only), Four of a kind (sum of the four), Small straight is exactly 1-2-3-4-5 for 15, Large straight exactly 2-3-4-5-6 for 20, Full house scores all five dice, Chance, Yatzy 50. No extra-yatzy bonuses.</p>',
+    power: '<h3>Power Dice</h3><p>Classic scoring with five dice you can tell apart: red, blue, green, yellow and black. Roll on screen, or roll real dice and set them by hand.</p><p>After rounds 3, 6 and 9, upgrades go face up. Whoever is behind picks first. Your pick goes on one die for the rest of the game and only counts on your turns. Nobody else can take the same upgrade.</p><p>An upgrade never changes what a die rolls, only how it counts. The app works out the score when you tap a box.</p>' + POWER_IDS.map(k => '<p><b>' + POWERS[k].name + '.</b> ' + POWERS[k].rule + '</p>').join(''),
     triple: '<h3>Triple (read-only)</h3><p>Three score columns worth 1\u00d7, 2\u00d7, and 3\u00d7 \u2014 you fill all boxes in all three, steering big rolls to the 3\u00d7 column. Not built into this pad; play it as three separate games and multiply the totals.</p>',
   };
   const rulesModal = document.getElementById('rulesModal');
@@ -1517,6 +1718,7 @@
     ordered: 'Fill the card strictly top to bottom. Cruel. Recommended.',
     half: 'Finish the whole upper section before the lower opens.',
     yatzy: 'Scandinavian card: pairs, exact straights, 15 boxes, bonus 50.',
+    power: 'Five colored dice. Pick upgrades after rounds 3, 6 and 9.',
   };
   function openVariantPicker() {
     variantList.innerHTML = '';
@@ -1587,7 +1789,7 @@
     listPad.style.display = v === 'list' ? '' : 'none';
     padWrap.style.display = v === 'pad' ? '' : 'none';
     ['addBtn', 'gameRulesBtn', 'backupBtn', 'newBtn', 'dock'].forEach(id => $(id).style.display = v === 'pad' ? '' : 'none');
-    if (v === 'list') { paintRoom(LIST_COLOR, $('newBtn'), 0); picker = null; joker = null; roller = null; undoStack = []; eggOff(); document.querySelector('.mark').classList.remove('crown'); closeSheet(); status.textContent = ''; $('subline').textContent = 'Five dice, thirteen rounds'; }
+    if (v === 'list') { paintRoom(LIST_COLOR, $('newBtn'), 0); picker = null; joker = null; roller = null; undoStack = []; draft = null; eggOff(); document.querySelector('.mark').classList.remove('crown'); closeSheet(); status.textContent = ''; $('subline').textContent = 'Five dice, thirteen rounds'; }
   }
 
   function openGame(code, plist, m) {
@@ -1596,7 +1798,7 @@
     if (m) mode = MODES[m] ? m : 'classic';
     gameCode = code; localStorage.setItem(CODEKEY, code);
     try { sessionStorage.setItem('scorepad:sess', code); } catch (e) {}
-    players = normalize(plist); picker = null; joker = null; undoStack = []; eggOff(); wakeDice(); lastSeenTs = ''; scroller.scrollTop = 0;
+    players = normalize(plist); picker = null; joker = null; draft = null; undoStack = []; eggOff(); wakeDice(); lastSeenTs = ''; scroller.scrollTop = 0;
     applying = true; save(); applying = false; // cache locally without echo-pushing
     setView('pad'); render(); pollRemote();
   }

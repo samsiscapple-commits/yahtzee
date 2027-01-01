@@ -126,7 +126,7 @@
    const r=await fetch(URL_+'/rest/v1/games?select=data,updated_at&order=updated_at.desc&limit=200',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
    rows=await r.json();
   }catch(e){ out.innerHTML='<div class="empty">The table is unreachable.</div>'; return; }
-  const games=rows.filter(r=>r.data&&r.data.kind!=='liars'&&Array.isArray(r.data.players)&&r.data.players.length>=2&&r.data.players.every(fin));
+  const games=rows.filter(r=>r.data&&r.data.kind!=='liars'&&r.data.mode!=='power'&&Array.isArray(r.data.players)&&r.data.players.length>=2&&r.data.players.every(fin));
   if(!games.length){ out.innerHTML='<div class="empty">The menagerie is empty. Finish a game and something will be waiting here \u2014 what it looks like depends entirely on how you played it.</div>'; return; }
   out.innerHTML=games.map(draw).join('');
   document.getElementById('key').innerHTML='Six limbs, one per upper box, length set by what you scored there \u2014 dim stubs are scratches. Body mass is the winning score, segments are the margin. Green means the bonus was earned, red means a Mustache, amber means neither. Extra eyes are extra mustaches. Spines are zeroes. '+games.length+' specimen'+(games.length>1?'s':'')+' catalogued.';
