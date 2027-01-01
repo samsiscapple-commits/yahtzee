@@ -34,8 +34,9 @@
   #field .coat { position: absolute; inset: 0; }
   #field svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); opacity: .085; }
 
-  header { flex: none; padding: 0 14px 10px; display: flex; align-items: center; gap: 11px; color: var(--ink); }
-  .mark { width: 50px; height: 44px; flex: none; display: grid; place-items: center; }
+  header { position: relative; flex: none; padding: 0 14px 10px; display: flex; align-items: center; gap: 11px; color: var(--ink); }
+  .mark { position: relative; width: 50px; height: 44px; flex: none; display: grid; place-items: center; }
+  .mark.crown::after { content: '\1F451'; position: absolute; left: 50%; top: -9px; transform: translateX(-50%) rotate(-7deg); font-size: 19px; line-height: 1; }
   .titles { flex: 1; min-width: 0; }
   header h1, .listhead, .modal-card h2, .dock .big, .pname, .ptotal, .cta, .box, .opt, .tile, .vname, .chip { font-family: var(--display); font-stretch: condensed; font-weight: 800; }
   header h1 { font-size: 29px; line-height: .95; margin: 0; }
@@ -50,8 +51,8 @@
   .pad { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0 8px; background: var(--board); border-radius: 20px; overflow: hidden; }
   #listPad { margin-bottom: calc(10px + var(--safe-b)); }
   .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
-  .grid { display: grid; min-width: 100%; width: max-content; min-height: 100%; grid-auto-rows: minmax(39px, auto); align-content: stretch; padding: 0 5px 5px 0; }
-  .lbl, .cell { display: flex; align-items: center; min-height: 39px; }
+  .grid { display: grid; min-width: 100%; width: max-content; min-height: 100%; grid-auto-rows: minmax(36px, auto); align-content: stretch; padding: 0 5px 5px 0; }
+  .lbl, .cell { display: flex; align-items: center; min-height: 36px; }
   .lbl { position: sticky; left: 0; z-index: 1; background: var(--board); padding: 0 6px 0 13px; gap: 10px; font-size: 14.5px; font-weight: 700; line-height: 1.1; }
   .lbl small { display: block; font-size: 11.5px; font-weight: 500; color: var(--soft); margin-top: 1px; }
   .cell { justify-content: center; padding: 2px 3px; font-variant-numeric: tabular-nums; }
@@ -61,7 +62,7 @@
   .prog i { display: block; height: 100%; background: var(--pc); border-radius: 3px; }
 
   /* a scored box is a solid tile in the player's color, so the board fills up as you play */
-  .box { width: 100%; height: 100%; min-height: 35px; border: none; border-radius: 9px; background: var(--pc); color: var(--ink); font-size: 23px; line-height: 1; padding: 0; }
+  .box { width: 100%; height: 100%; min-height: 32px; border: none; border-radius: 9px; background: var(--pc); color: var(--ink); font-size: 23px; line-height: 1; padding: 0; }
   .box.open { background: var(--raise); }
   .box.zero { background: transparent; box-shadow: inset 0 0 0 2px var(--raise2); color: var(--soft); }
   .box.stache { background: linear-gradient(112deg, var(--pink) 4%, var(--sun) 30%, var(--mint) 52%, var(--sky) 74%, var(--violet) 96%); }
@@ -79,7 +80,7 @@
   .head { position: sticky; top: 0; z-index: 2; background: var(--board); }
   .head.cell { padding: 5px 3px 4px; }
   .lbl.head { z-index: 3; font-size: 14.5px; color: var(--soft); }
-  .phead { width: 100%; height: 100%; min-height: 70px; border: none; border-radius: 13px; background: none; color: var(--pc); padding: 7px 4px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .phead { width: 100%; height: 100%; min-height: 64px; border: none; border-radius: 13px; background: none; color: var(--pc); padding: 7px 4px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
   .turn .phead { background: var(--pc); color: var(--ink); }
   .pname { font-size: 16px; line-height: 1.05; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ptotal { display: inline-block; font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -202,6 +203,21 @@
   .burst { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
   .burst svg { position: absolute; top: -50px; animation: fall 1.7s cubic-bezier(.35,.1,.7,1) forwards; }
   @keyframes fall { to { transform: translateY(112vh) rotate(var(--r)); } }
+  .egg { position: absolute; left: 74px; right: 12px; top: -2px; z-index: 12; display: flex; pointer-events: none; }
+  .egg > div { position: relative; min-height: 48px; display: flex; align-items: center; max-width: 100%; padding: 8px 15px; border-radius: 17px; background: var(--white); color: var(--ink);
+    font-family: var(--display); font-stretch: condensed; font-weight: 800; font-size: 20px; line-height: 1.08; text-wrap: balance; box-shadow: 0 5px 0 var(--ink); transform-origin: 0 50%; }
+  .egg > div { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .egg.legend > div { background: linear-gradient(112deg, var(--pink), var(--sun) 25%, var(--mint) 50%, var(--sky) 75%, var(--violet)) 0 0 / 300% 100%; animation: foil 2.4s linear infinite alternate; }
+  .egg.legend > div::before { background: var(--pink); }
+  @keyframes foil { to { background-position: 100% 0; } }
+  .egg > div::before { content: ''; position: absolute; left: -6px; top: 17px; width: 14px; height: 14px; background: var(--white); transform: rotate(45deg); border-radius: 2px; }
+  .snack { width: 100%; height: 100%; min-height: 32px; border: none; border-radius: 9px; background: var(--raise); color: var(--pc); display: grid; place-items: center; padding: 0; }
+  .snack.eaten { background: transparent; box-shadow: inset 0 0 0 2px var(--raise2); color: var(--soft); font-size: 12.5px; font-weight: 700; }
+  .undo { flex: none; width: 54px; height: 54px; border: none; border-radius: 15px; background: rgba(27,20,64,.16); color: var(--ink); display: grid; place-items: center; padding: 0; }
+  .sheet-top .tools { display: flex; align-items: center; gap: 4px; flex: none; }
+  .mydice { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin: 0 0 3px; font-size: 13.5px; font-weight: 600; color: var(--soft); }
+  .mydice .die { width: 27px; height: 27px; border-radius: 7px; padding: 4px; }
+  .sheetnote { margin: 0 0 4px; font-size: 14.5px; line-height: 1.4; color: var(--soft); }
   .chip { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; padding: 6px 13px; border-radius: 999px; background: var(--white); color: var(--ink); font-size: 26px; line-height: 1; will-change: transform; }
   .chip.gold { background: linear-gradient(112deg, var(--pink), var(--sun), var(--mint), var(--sky)); }
 
@@ -210,7 +226,7 @@
     .sheet, .modal-card { max-width: 560px; margin-left: auto; margin-right: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .box.pop, .die.tumble, .modal.open, .modal.open .modal-card { animation: none; }
+    .box.pop, .die.tumble, .modal.open, .modal.open .modal-card, .egg.legend > div { animation: none; }
     .sheet, .sheet.open, .die.big { transition: none; }
     .burst { display: none; }
   }
@@ -244,7 +260,7 @@
       <a class="tile t3" href="odds.html">The Odds<small>What the dice really do</small></a>
       <button class="tile t4" id="allRulesBtn">Rulebook<small>Every version explained</small></button>
     </div>
-    <div class="ver">v1231d</div>
+    <div class="ver">v1231f</div>
   </div>
 </div>
 
@@ -253,12 +269,13 @@
 </div>
 <div class="dock" id="dock">
   <div class="grow"><div class="big" id="dockBig"></div><div class="small" id="dockSmall"></div></div>
+  <button class="undo" id="undoBtn" aria-label="Undo" style="display:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="cta" id="rollBtn">Roll dice</button>
   <button class="cta" id="rematchBtn" style="display:none">Rematch</button>
 </div>
 
 <div class="sheet" id="sheet">
-  <div class="sheet-top"><span id="sheetTitle"></span><button id="sheetClose">Close</button></div>
+  <div class="sheet-top"><span id="sheetTitle"></span><span class="tools"><button id="sheetUndo" style="display:none">Undo</button><button id="sheetClose">Close</button></span></div>
   <div class="opts" id="opts"></div>
 </div>
 
@@ -268,6 +285,7 @@
       <button id="addBtn">Add a player<small>Up to six at the table</small></button>
       <button id="gameRulesBtn">Rules for this game</button>
       <button id="soundBtn" aria-pressed="true">Game sounds: on</button>
+      <button id="eggBtn" aria-pressed="true">Mustache comments: on</button>
       <button id="backupBtn">Backup and restore</button>
       <button id="reloadBtn">Refresh<small>Gets the newest version of the app</small></button>
     </div>
@@ -370,7 +388,7 @@
   const PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
 
   const blank = (m) => { const s = {}; idsFor(m || mode).forEach(id => s[id] = null); return s; };
-  const mkPlayer = (name, color) => ({ name, scores: blank(mode), extraFives: 0, color: okColor(color) });
+  const mkPlayer = (name, color) => ({ name, scores: blank(mode), extraFives: 0, color: okColor(color), snack: false, log: [] });
   // each player owns a color; unpicked ones go by seat
   const COLORS = [['Pink', '#FF5C9A'], ['Sky', '#4CB8FF'], ['Sun', '#FFC233'], ['Mint', '#3DDC97'], ['Violet', '#A98BFF'], ['Orange', '#FF8A3D']];
   function okColor(c) { return Number.isInteger(c) && c >= 0 && c < 6 ? c : null; }
@@ -405,6 +423,8 @@
       scores: Object.assign(blank(m || mode), p.scores || {}),
       extraFives: Number(p.extraFives) || 0,
       color: okColor(p.color),
+      snack: !!p.snack,
+      log: Array.isArray(p.log) ? p.log.filter(x => typeof x === 'string') : [],
     }));
   }
   function load() {
@@ -446,6 +466,7 @@
     const allDone = counts.every(c => c === boxes);
     // whose turn: fewest boxes filled; ties go to the leftmost player
     const turnIdx = n > 1 && !allDone ? counts.indexOf(Math.min(...counts)) : -1;
+    if (roller && roller.sig !== turnSig()) roller = null;
     const tc = i => i === turnIdx ? ' turncol' : '';
 
     const cellW = n <= 2 ? 88 : n <= 3 ? 72 : n <= 4 ? 60 : 52;
@@ -485,7 +506,7 @@
         b.setAttribute('aria-label', `${p.name}, ${cat.label}, ${v === null ? 'open' : v === 0 ? 'scratched' : v}`);
         b.onclick = () => {
           if (!unlocked) return;
-          roller = null; joker = null; sfx.tap();
+          joker = null; sfx.tap();
           picker = (picker && picker.p === i && picker.cat.id === cat.id) ? null : { p: i, cat };
           render();
         };
@@ -526,10 +547,26 @@
       });
     }
 
+    // ground snack: dice that hit the floor get rolled again, but once a game a floor roll may stand
+    grid.appendChild(el('div', 'lbl', '<div>Ground snack<small>keep a floor roll, once</small></div>'));
+    players.forEach((p, i) => {
+      const c = el('div', 'cell' + tc(i));
+      c.style.setProperty('--pc', hue(i));
+      const b = el('button', 'snack' + (p.snack ? ' eaten' : ''), p.snack ? 'eaten' : bone(36));
+      b.dataset.box = i + ':snack';
+      b.setAttribute('aria-label', `${p.name}, ground snack, ${p.snack ? 'eaten' : 'not used yet'}`);
+      b.onclick = () => { joker = null; sfx.tap(); picker = (picker && picker.p === i && picker.cat.snack) ? null : { p: i, cat: SNACK }; render(); };
+      c.appendChild(b); grid.appendChild(c);
+    });
+
     // dock: whose turn, or who won
     const big = $('dockBig'), small = $('dockSmall');
     const over = allDone && n > 1;
     $('rollBtn').style.display = allDone ? 'none' : '';
+    $('rollBtn').textContent = roller ? 'Show dice' : 'Roll dice';
+    document.querySelector('.mark').classList.toggle('crown', view === 'pad' && players.some(q => q.extraFives >= 2));
+    $('undoBtn').style.display = undoStack.length ? '' : 'none';
+    keepDice();
     $('rematchBtn').style.display = over ? '' : 'none';
     if (over) {
       const sorted = totals.slice().sort((a, b) => b - a);
@@ -570,7 +607,7 @@
   // ---- player editor (rename / remove) ----
   let editing = null; // player index
   function openPlayer(i) {
-    picker = null; joker = null; roller = null; render();
+    picker = null; joker = null; if (roller) roller.open = false; render();
     editing = i;
     $('playerName').value = players[i].name;
     $('playerRemove').style.display = players.length > 1 ? '' : 'none';
@@ -702,6 +739,14 @@
     shakeDice: play(() => { for (let i = 0; i < 7; i++) clack(1500 + Math.random() * 1800, i * 0.035 + Math.random() * 0.02, 0.03, 0.16 + Math.random() * 0.14, 2); }),
     dieLands: play((at, last) => { const f = 1300 + Math.random() * 900; clack(f, at, 0.055, last ? 0.95 : 0.7, 1.1); tone(210 + Math.random() * 50, at, 0.08, last ? 0.5 : 0.32, 'sine', 110); clack(f * 1.5, at + 0.085, 0.03, 0.2, 2); }),
     tick: play(k => { tone(pitch(k), 0, 0.07, 0.2, 'triangle'); clack(4200, 0, 0.012, 0.1, 3); }),
+    cash: play(() => { clack(2400, 0.2, 0.05, 0.5, 2); tone(1319, 0.28, 0.5, 0.14); tone(1661, 0.28, 0.5, 0.1); }),
+    legend: play(() => { [659, 784, 988, 1319, 1568, 1976].forEach((f, k) => tone(f, k * 0.085, 0.24, 0.15)); tone(2637, 0.55, 0.5, 0.1); }),
+    quip: play(mood => {
+      if (mood === 'snack') { clack(700, 0, 0.07, 0.8, 1); tone(150, 0, 0.09, 0.4, 'sine', 90); clack(600, 0.16, 0.07, 0.8, 1); tone(140, 0.16, 0.09, 0.4, 'sine', 85); tone(784, 0.34, 0.16, 0.16); }
+      else if (mood === 'sad') { tone(330, 0, 0.16, 0.2, 'triangle', 262); tone(247, 0.15, 0.3, 0.2, 'triangle', 185); }
+      else if (mood === 'glad') { tone(659, 0, 0.09, 0.18); tone(784, 0.08, 0.09, 0.18); tone(1047, 0.16, 0.2, 0.16); }
+      else { tone(523, 0, 0.08, 0.18); tone(494, 0.11, 0.16, 0.16, 'triangle', 466); }
+    }),
     flood: play(() => { clack(420, 0, 0.3, 0.3, 0.6); clack(1100, 0.08, 0.26, 0.14, 0.6); }),
     scratch: play(() => { tone(233, 0, 0.22, 0.28, 'triangle', 196); tone(175, 0.17, 0.42, 0.3, 'triangle', 98); clack(500, 0, 0.12, 0.3, 0.8); }),
     land: play((tier, top) => {
@@ -718,6 +763,8 @@
     }),
   };
   const soundLabel = () => { $('soundBtn').textContent = 'Game sounds: ' + (soundOn ? 'on' : 'off'); $('soundBtn').setAttribute('aria-pressed', soundOn); };
+  const eggLabel = () => { $('eggBtn').textContent = 'Mustache comments: ' + (eggsOn ? 'on' : 'off'); $('eggBtn').setAttribute('aria-pressed', eggsOn); };
+  $('eggBtn').onclick = () => { eggsOn = !eggsOn; try { localStorage.setItem(EGG_PREF, eggsOn ? 'on' : 'off'); } catch (e) {} if (!eggsOn) eggOff(); eggLabel(); sfx.tap(); };
   $('soundBtn').onclick = () => { soundOn = !soundOn; try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch (e) {} soundLabel(); sfx.land(1, 5); };
   soundLabel();
 
@@ -771,6 +818,235 @@
   const countMs = amt => 260 + Math.min(amt, 50) * 11;
   const FLY = 380, GAP = 160;
 
+  // ---- easter eggs: the mustache has opinions about certain scores ----
+  const ONE = ['one', 'two', 'three', 'four', 'five', 'six'];
+  const EGG_CHANCE = 0.4;   // how often an ordinary joke gets said; rare and legendary ones are always said
+  const EGG_PREF = 'scorepad:eggs', SEEN_PREF = 'scorepad:eggseen', ONCE_PREF = 'scorepad:eggonce';
+  let pastGames = null;   // finished games from the last time the list loaded, newest first
+  const onceMap = () => { try { return JSON.parse(localStorage.getItem(ONCE_PREF) || '{}') || {}; } catch (e) { return {}; } };
+  let eggsOn = true, seen = [];
+  try { eggsOn = localStorage.getItem(EGG_PREF) !== 'off'; seen = JSON.parse(localStorage.getItem(SEEN_PREF) || '[]'); } catch (e) {}
+  if (!Array.isArray(seen)) seen = [];
+  eggLabel();
+  const hashOf = t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  function eggFor(i, old, p, finished) {
+    if (!eggsOn || p.name !== old.name) return null;
+    const fresh = idsFor(mode).filter(id => old.scores[id] === null && p.scores[id] !== null);
+    const joker = p.extraFives > old.extraFives;
+    if (fresh.length > 1 || (!fresh.length && !joker)) return null;
+    const id = fresh[0] || null, v = id ? p.scores[id] : null, name = p.name, classic = mode !== 'yatzy';
+    const h = hashOf((gameCode || '') + i + (id || 'x' + p.extraFives));          // same pick on both phones
+    const tot = total(p), before = total(old), nowTotals = players.map(total);
+    const rest = players.filter((_, k) => k !== i), top = rest.length ? Math.max(...rest.map(total)) : null;
+    const up = UPPER.find(c => c.id === id), big = classic ? 'fiveKind' : 'yatzy', bigName = classic ? 'Mustache' : 'Yatzy';
+    const got = (q, x) => typeof q.scores[x] === 'number' && q.scores[x] > 0;          // box filled with points
+    const zeros = q => idsFor(mode).filter(x => q.scores[x] === 0).length;
+    const rounds = idsFor(mode).length === 13 ? 'thirteen' : 'fifteen';
+
+    // the order boxes were scored in, when the game has kept it (games started before this version have not)
+    const logOk = q => Array.isArray(q.log) && q.log.length === filled(q) && new Set(q.log).size === q.log.length && q.log.every(x => typeof q.scores[x] === 'number');
+    const mine = id && logOk(p) && p.log[p.log.length - 1] === id ? p.log : null;
+    const agoId = k => mine && mine.length > k ? mine[mine.length - 1 - k] : null;          // the box scored k turns ago
+    const ago = k => agoId(k) ? p.scores[agoId(k)] : null;
+    const counts = players.map(filled), roundEnd = rest.length > 0 && counts.every(c => c === counts[0]);
+    const minusLast = q => { const c = { scores: Object.assign({}, q.scores), extraFives: q.extraFives }; c.scores[q.log[q.log.length - 1]] = null; return total(c); };
+    const wasTotals = mine && roundEnd && rest.every(logOk) ? players.map((q, k) => k === i ? before : minusLast(q)) : null;   // totals a round ago
+    const gap = t => { const a = t.slice().sort((x, y) => y - x); return a[0] - a[1]; };
+
+    // Everything that applies is collected, then the rarest wins. Rank 3 is legendary (hidden, bigger payoff),
+    // 2 is rare (always said), 1 is ordinary (said about EGG_CHANCE of the time, and not twice in a row).
+    const found = [];
+    const add = (rank, tag, mood, ...lines) => { const f = { rank, tag, mood, text: lines[h % lines.length] }; found.push(f); return f; };
+    const last = (rank, tag, mood, text) => found.push({ rank, tag, mood, text, end: true });
+
+    // the calendar and the clock
+    const now = new Date(), mo = now.getMonth(), day = now.getDate(), hr = now.getHours(), year = String(now.getFullYear()), once = onceMap();
+    if (mo === 0 && day === 1 && once.newyear !== year) add(2.6, 'newyear', 'glad', v === 0 ? `Happy New Year! ${name} opens ${year} with a scratch.` : `Happy New Year! First points of ${year} go to ${name}.`, 'New year. Same questionable mathematics.').once = year;
+    if (mo === 1 && day === 29 && once.leap !== year) add(2.6, 'leap', 'wry', `An extra day. Still only ${rounds} boxes.`).once = year;
+    if (mo === 9 && day === 31 && v === 0 && once.ghost !== year) Object.assign(add(2.6, 'ghost', 'wry', 'A zero, dressed as a ghost.'), { once: year, fx: 'ghost' });
+    if (hr >= 2 && hr < 5 && gameCode && once.late !== gameCode) add(2.3, 'late', 'wry', 'Nothing good happens to dice at this hour.').once = gameCode;
+
+    // how it ended
+    if (finished && rest.length) {
+      const m = gap(nowTotals), w = m > 0 ? nowTotals.indexOf(Math.max(...nowTotals)) : -1;
+      if (m === 0) last(3, 'end-tie', 'wry', rounds[0].toUpperCase() + rounds.slice(1) + ' rounds to accomplish absolutely nothing.');
+      else {
+        const win = players[w], losers = players.filter((_, k) => k !== w);
+        if (wasTotals && wasTotals[w] <= Math.max(...wasTotals.filter((_, k) => k !== w)) - 35) last(3, 'end-comeback', 'glad', 'Well. That aged poorly.');
+        if (m === 1) last(3, 'end-one', 'wry', 'Decided by one point. One.');
+        if (pastGames) {
+          const names = q => q.slice().sort().join('|'), us = names(players.map(q => q.name));
+          const same = pastGames.filter(g => g.code !== gameCode && names(g.names) === us);
+          const wonBy = g => { const hi = Math.max(...g.totals); return g.totals.filter(t => t === hi).length === 1 ? g.names[g.totals.indexOf(hi)] : null; };
+          if (same.length && players.some((q, k) => same[0].totals[same[0].names.indexOf(q.name)] === nowTotals[k])) last(2.7, 'end-copy', 'wry', "You could've just photocopied the last one.");
+          if (same.length >= 2 && wonBy(same[0]) === win.name && wonBy(same[1]) === win.name && !(same[2] && wonBy(same[2]) === win.name)) last(2.4, 'end-streak', 'wry', 'This is becoming a subscription service.');
+        }
+        if (m > 1 && m <= 5) last(2.2, 'end-close', 'wry', `Decided by ${m}. Somebody will lie awake over that.`);
+        if (m >= 100) last(2.2, 'end-rout', 'wry', `A ${m}-point win. Was that necessary?`);
+        if (win.scores[big] !== 50 && losers.some(q => q.scores[big] === 50)) last(2, 'end-nostache', 'sad', 'I take this personally.');
+        if (losers.every(q => zeros(win) > zeros(q))) last(2, 'end-scratchy', 'wry', 'Efficiency has apparently won.');
+      }
+      if (pastGames) pastGames = [{ code: gameCode, names: players.map(q => q.name), totals: nowTotals }].concat(pastGames.filter(g => g.code !== gameCode));
+    }
+
+    if (v === 0) {
+      const n = zeros(p);
+      if (id === big) add(2, 'x-big', 'sad', `A moment of silence for the ${bigName}.`, `No ${bigName} tonight. Shave it off.`);
+      if (id === 'chance') add(2, 'x-chance', 'sad', 'Zero on Chance. That takes real effort.');
+      if (ago(1) === 0 && ago(2) === 0) add(2, 'x-run', 'sad', 'Three zeroes. A tasteful motif.');
+      if (agoId(1) === big && ago(1) === 50) add(2, 'x-hangover', 'sad', 'From champagne to tap water.');
+      if (n === 1 && filled(p) >= 10) add(2, 'x-late', 'wry', 'There it is. I was getting worried.');
+      if (n === 5) add(2, 'x-five', 'sad', `Five scratches. The dice owe ${name} an apology.`);
+      if (id === 'three' && got(p, 'four')) add(2, 'x-denied', 'wry', 'The smaller application was denied.');
+      // sometimes the mustache says nothing at all and just looks at you
+      if (['fullHouse', 'smStraight', 'lgStraight', 'four'].includes(id) && (h >>> 9) % 3 === 0) add(1, 'stare', 'sad', '');
+      if (id === 'fullHouse') { const f = add(1, 'x-fh', 'sad', 'VACANCY.', 'No room at the full house.'); if (f.text === 'VACANCY.') f.fx = 'blink'; }
+      if (id === 'smStraight' && got(p, 'lgStraight')) add(1, 'x-sm', 'wry', 'Apparently the short route was closed.');
+      if (id === 'lgStraight') add(1, 'x-lg', 'sad', got(p, 'smStraight') ? 'Budget cuts to infrastructure.' : 'The large straight got away.');
+      if (id === 'ones') add(1, 'x-ones', 'wry', 'Nobody needed Ones anyway.');
+      if (id === 'sixes') add(1, 'x-sixes', 'sad', 'Scratching Sixes. Bold.');
+      if (n === 3) add(1, 'x-three', 'sad', `Three scratches. Rough night, ${name}.`);
+      if (rest.some(q => q.scores[id] === 0)) add(1, 'x-both', 'wry', 'Finally, something you two agree on.');
+    } else {
+      if (joker && p.extraFives === 2) add(3, 'monarch', 'glad', 'I think legally you own this app now.');
+      else if (joker && p.extraFives === 1) Object.assign(add(2.4, 'monetized', 'glad', "I've been monetized."), { fx: 'cash' });
+      if (id === big) {
+        if (mine && rest.some(q => q.scores[big] === 50 && logOk(q) && q.log.indexOf(big) === mine.length - 1)) add(3, 'big-both', 'glad', 'At last. A worthy opponent. For both of you.');
+        else if (!rest.some(q => q.scores[big] === 50)) add(2, 'big-first', 'glad', 'Finally. I was beginning to feel ornamental.', `${name} has the ${bigName}.`);
+        else add(2, 'big', 'glad', `${name} has the ${bigName}.`, 'Five of a kind. Frame it.');
+      }
+
+      // against the other player's same box: one short, one better, or the same
+      const varies = up || ['three', 'four', 'chance'].includes(id) || (id && !classic);
+      if (varies && !joker) {
+        const ahead = rest.find(q => q.scores[id] === v + 1), behind = rest.find(q => q.scores[id] === v - 1 && v > 1);
+        const twin = !up && rest.find(q => q.scores[id] === v);
+        if (ahead) add(2, 'short', 'sad', `${v}. One short of ${ahead.name}'s ${v + 1}. So close.`, `${v} to ${ahead.name}'s ${v + 1}. That one stings.`);
+        else if (behind) add(2, 'better', 'glad', `${v}. One better than ${behind.name}. Rude.`, `${v} beats ${behind.name}'s ${v - 1}. By a whisker.`);
+        else if (twin) add(1, 'twin', 'wry', `${v}, same as ${twin.name}. Copycat.`, 'Please submit independent work.');
+      }
+
+      if (up && !joker) {
+        if (v === up.face * 5 && p.scores[big] === 0) add(2.2, 'wasted-x', 'sad', `Five ${up.label.toLowerCase()}, and the ${bigName} box already scratched. Ouch.`);
+        else if (v === up.face * 5 && p.scores[big] === null) add(2.2, 'wasted', 'wry', `Five ${up.label.toLowerCase()} in ${up.label}? That was a ${bigName}.`);
+        if (id === 'ones' && v === 1) add(1, 'one', 'wry', 'One. Singular.', "A single pip. You've brought a sample.");
+        else if (id === 'twos' && v === 10) add(1, 'twos-10', 'wry', 'Aggressively even.');
+        else if (id === 'threes' && v === 3) add(1, 'lonely', 'wry', 'Three, performing solo.');
+        else if (id === 'fours' && v === 16) add(1, 'fours-16', 'glad', 'Four fours. The paperwork checks out.');
+        else if (id === 'fours' && v === 4) add(1, 'lonely', 'wry', 'One lonely four.');
+        else if (id === 'fives' && v === 5) add(1, 'lonely', 'wry', 'One five. The others called out sick.', 'One lonely five.');
+        else if (id === 'sixes' && v === 6) add(1, 'lonely', 'wry', 'About as six as it gets without getting sixes.', 'One lonely six.');
+      }
+      if (up) {
+        const u = upperSum(p), closed = UPPER.every(c => p.scores[c.id] !== null), crossed = upperBonus(p) > upperBonus(old);
+        if (closed && u === 63 && rest.some(q => UPPER.every(c => q.scores[c.id] !== null) && upperSum(q) === 63)) add(3, 'books', 'glad', 'Not one spare pip between the two of you.');
+        if ((closed || crossed) && u === 63) add(2, 'bonus-63', 'glad', '63 on the nose. Not a pip wasted.', "An accountant's idea of a near-death experience.");
+        else if (closed && u >= 75) add(2, 'upper-hi', 'glad', 'Upper management is very pleased.');
+        else if (closed && u <= 35) add(2, 'upper-lo', 'sad', 'Upper management has resigned.');
+        else if (closed && u === 62) add(2, 'bonus-62', 'sad', '62. One pip short of the bonus. Brutal.');
+        else if (crossed) add(1, 'bonus', 'glad', `Bonus! ${name} clears 63.`);
+        else if (closed && u >= 58 && u < 62) add(1, 'bonus-near', 'sad', `${u}. So close to the bonus.`);
+      }
+      if (classic && id === 'four') {
+        if (v === 30 && p.scores.fiveKind !== 50) add(2.2, 'four-30', 'wry', 'Thirty? That is five sixes. That was a Mustache.');
+        else if (v >= 28) add(2, 'four-hi', 'glad', `${v} on four of a kind. Pretty damn good.`);
+        else if (v === 6) add(2, 'four-6', 'wry', 'Quantity over quality. Respect.');
+        else if (v === 11) add(2, 'four-11', 'wry', 'Double digits. Technically.');
+        else if (v <= 9) add(2, 'four-lo', 'wry', `Four of a kind for ${v}. The smallest kind.`);
+      }
+      if (classic && id === 'three') {
+        if (v >= 28) add(2, 'three-hi', 'glad', `Three of a kind for ${v}. Greedy.`);
+        else if (v === 13) Object.assign(add(2, 'three-13', 'wry', 'Even the pips are superstitious.'), { fx: 'flicker' });
+        else if (v === 5) add(2, 'three-5', 'wry', 'A remarkably small gathering.');
+        else if (v <= 8) add(1, 'three-lo', 'wry', `Three of a kind for ${v}. Adorable.`);
+      }
+      if (id === 'chance') {
+        if (v === 30) add(2.2, 'chance-30', 'wry', p.scores[big] !== 50 ? `Thirty on Chance? That was a ${bigName}.` : 'Well, there goes my understanding of probability.');
+        else if (v === 27) add(2, 'chance-27', 'wry', 'Chance? That looks suspiciously organized.');
+        else if (v >= 28) add(2, 'chance-hi', 'glad', `${v} on Chance. That is how it is done.`);
+        else if (v <= 10) add(2, 'chance-floor', 'sad', `${v} on Chance. The dice hate ${name} personally.`);
+        else if (v <= 20) add(2, 'chance-lo', 'wry', `${v} on Chance. It is called Chance, not Charity.`, `Chance for ${v}. Could have been worse. Not by much.`, `${v} on Chance. The dice shrugged.`);
+      }
+      if (id === 'fullHouse' && ago(1) === 0) add(2, 'fh-back', 'glad', 'Ah. The housing market has recovered.');
+      if (id === 'smStraight' && got(p, 'lgStraight')) add(1, 'sm-sequel', 'wry', 'The sequel had a smaller budget.');
+      if (id === 'lgStraight' && got(p, 'smStraight')) add(1, 'lg-more', 'glad', 'The expansion pack has arrived.');
+      if (v && ago(1) === v && ago(2) === v) add(2, 'same-three', 'wry', 'Have you considered a different number?');
+
+      if (before < 300 && tot >= 300) add(2.5, 'club-300', 'glad', `${name} joins the 300 club.`);
+      if (tot === 69) add(2, 'nice', 'wry', '69. Nice.');
+      if (tot > 99 && /^(\d)\1+$/.test(String(tot))) add(2, 'wish', 'glad', `${tot}. Make a wish.`);
+      if (tot === 100) add(1, 'round', 'wry', '100 on the dot.', 'Certified triple digits.');
+      if (tot === 200) add(1, 'round', 'wry', '200 on the dot.', "I've notified the shareholders.");
+      if (top !== null && !finished) {
+        if (wasTotals && gap(nowTotals) >= 50 && gap(wasTotals) < 50) add(2, 'film', 'wry', 'This is becoming a documentary.');
+        if (roundEnd && counts[0] >= 2 && tot === top) add(2, 'level-round', 'wry', 'The scoreboard has declined to take sides.', `All tied up at ${tot}.`);
+        if (top > 0 && filled(p) >= 4) {
+          if (before < top && tot > top) add(1, 'lead', 'glad', `${name} takes the lead.`, `And ${name} is back in front.`, 'New management. Same establishment.');
+          else if (before !== top && tot === top) add(1, 'level', 'wry', `All tied up at ${tot}.`);
+        }
+        if (filled(p) >= 7 && zeros(p) === 0 && top - tot >= 25) add(1, 'spotless', 'wry', 'An immaculate losing campaign.');
+      }
+    }
+
+    const lucky = (h >>> 5) % 100 < EGG_CHANCE * 100;
+    const pool = found.filter(f => f.rank > 1 || (lucky && !seen.includes(f.tag)));
+    return pool.reduce((best, f) => !best || f.rank > best.rank ? f : best, null);
+  }
+  const SNACK = { id: 'snack', label: 'Ground snack', snack: true };
+  const bone = w => `<svg width="${w}" height="${w / 2}" viewBox="0 0 40 20" fill="currentColor" aria-hidden="true"><circle cx="6" cy="5.5" r="5.5"/><circle cx="6" cy="14.5" r="5.5"/><circle cx="34" cy="5.5" r="5.5"/><circle cx="34" cy="14.5" r="5.5"/><rect x="6" y="5.5" width="28" height="9"/></svg>`;
+  const snackSay = (i, p) => ({ mood: 'snack', text: [`Ground snack! Good dog, ${p.name}.`, `${p.name} takes the ground snack. Five-second rule.`, `${p.name} ate it off the floor. No more snacks.`][hashOf((gameCode || '') + i + 'snack') % 3] });
+  function renderSnack(i) {
+    const p = players[i];
+    sheetTitle.textContent = p.name + ': ground snack';
+    opts.innerHTML = ''; opts.className = 'opts one';
+    opts.appendChild(el('p', 'sheetnote', p.snack ? esc(p.name) + ' already ate the ground snack this game.' : 'Dice that hit the floor get rolled again. Once a game, you can keep the floor roll instead.'));
+    const b = el('button', 'opt' + (p.snack ? ' clear' : ' main'), p.snack ? 'Give it back' : 'Take the ground snack');
+    b.onclick = () => { pushUndo({ kind: 'snack', pi: i, prev: p.snack }); p.snack = !p.snack; picker = null; save(); render(); if (p.snack) egg(snackSay(i, p)); };
+    opts.appendChild(b);
+    openSheet();
+  }
+  let eggEl = null;
+  const eggOff = () => { if (eggEl) { eggEl.remove(); eggEl = null; } };
+  function egg(say) {
+    if (view !== 'pad' || !eggsOn) return;
+    eggOff();
+    const legend = say.rank === 3, quiet = calm();
+    if (say.once) { const o = onceMap(); o[say.tag] = say.once; try { localStorage.setItem(ONCE_PREF, JSON.stringify(o)); } catch (er) {} }
+    if (say.text === '') {   // no words: the mustache leans in and slowly shakes its head
+      seen = seen.filter(k => k !== say.tag).concat(say.tag).slice(-6);
+      try { localStorage.setItem(SEEN_PREF, JSON.stringify(seen)); } catch (er) {}
+      const mk = document.querySelector('.mark svg');
+      if (mk) mk.animate(quiet ? [{ opacity: 1 }, { opacity: .4 }, { opacity: 1 }] : [0, 0, -9, 9, -9, 9, -6, 0, 0].map((d, k) => ({ transform: `scale(${k === 0 || k === 8 ? 1 : 1.6}) rotate(${d}deg)` })), { duration: 3200, easing: 'ease-in-out' });
+      return;
+    }
+    const e = eggEl = el('div', 'egg' + (legend ? ' legend' : ''), '<div><span>' + esc(say.text) + '</span></div>');
+    e.setAttribute('role', 'status');
+    document.querySelector('header').appendChild(e);
+    if (legend) sfx.legend(); else sfx.quip(say.mood);
+    if (say.tag) {
+      seen = seen.filter(k => k !== say.tag).concat(say.tag).slice(-6);
+      try { localStorage.setItem(SEEN_PREF, JSON.stringify(seen)); } catch (er) {}
+    }
+    // an ordinary line stays about 3.5 seconds, one with the mustache drooping 4.5, a legendary one 7; the last word on a game stays until tapped
+    const life = say.end ? 0 : legend ? 7000 : say.mood === 'sad' ? 4500 : 3600;
+    const bub = e.firstChild, m = document.querySelector('.mark svg');
+    if (m && !quiet) {
+      if (legend) m.animate([{ transform: 'none' }, { transform: 'rotate(720deg) scale(1.25)', offset: .7 }, { transform: 'rotate(720deg)' }], { duration: 1500, easing: 'cubic-bezier(.3,.8,.3,1)' });
+      else if (say.mood === 'sad') m.animate([{ transform: 'none' }, { transform: 'rotate(180deg)', offset: .1 }, { transform: 'rotate(180deg)', offset: .9 }, { transform: 'none' }], { duration: 3900, easing: 'ease-in-out' });
+      else m.animate([0, -14, 12, -8, 6, 0].map(d => ({ transform: `rotate(${d}deg)` })), { duration: 700, easing: 'ease-in-out' });
+    }
+    if (say.fx === 'cash') sfx.cash();
+    if (!quiet) {
+      if (say.fx === 'flicker') grid.animate([1, .3, 1, .45, 1, .25, 1].map(o => ({ opacity: o })), { duration: 800 });
+      if (say.fx === 'blink') bub.firstChild.animate([{ opacity: 1 }, { opacity: .15 }, { opacity: 1 }], { duration: 700, iterations: 4, easing: 'steps(2, jump-none)' });
+      if (say.fx === 'ghost' && m) m.animate([{ opacity: 1 }, { opacity: .25, offset: .15 }, { opacity: .25, offset: .85 }, { opacity: 1 }], { duration: 3400 });
+    }
+    const done = () => { e.remove(); if (eggEl === e) eggEl = null; };
+    bub.onclick = done;
+    bub.animate(quiet ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.06)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    if (life) setTimeout(() => { if (eggEl !== e) return; bub.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, fill: 'forwards' }).onfinish = done; setTimeout(done, 400); }, life - 280);
+  }
+
   // work out what just happened between two versions of a player; returns the function that plays it after render()
   function planFx(i, old, p, wasOver) {
     const from = total(old), to = total(p), finished = !wasOver && allFilled();
@@ -791,7 +1067,9 @@
     const T = stages.length && !quiet ? { to, cur: from, code: gameCode, up: upperSum(old), upTo: upperSum(p), bonusPending: bonus > 0 } : null;
     if (T) tallies[i] = T; else delete tallies[i];
 
+    const say = eggFor(i, old, p, finished);
     const finale = () => {
+      if (say) egg(say);
       if (!finished) return;
       setTimeout(() => { if (view !== 'pad' || !allFilled()) return; sfx.win(); shake(3); burst(); }, 260);
     };
@@ -869,10 +1147,10 @@
 
   // ---- extra five-of-a-kind (Joker rules) ----
   let joker = null; // { p, face }
-  function openJoker(pi) { sheet.style.setProperty('--pc', hue(pi)); joker = { p: pi, face: null }; picker = null; roller = null; renderSheet(); }
+  function openJoker(pi) { sheet.style.setProperty('--pc', hue(pi)); joker = { p: pi, face: null }; picker = null; renderSheet(); }
   function applyJoker(target, value) {
     const pi = joker.p, p = players[pi], old = snap(p), wasOver = allFilled();
-    if (target) p.scores[target] = value;
+    if (target) { p.scores[target] = value; p.log = (p.log || []).filter(x => x !== target).concat(target); }
     p.extraFives += 1;
     if (target) justScored = { p: pi, id: target };
     joker = null;
@@ -930,9 +1208,46 @@
     do { crypto.getRandomValues(a); } while (a[0] >= 252); // reject to keep 1-6 uniform
     return (a[0] % 6) + 1;
   }
+  const turnSig = () => mode + ':' + players.map(filled).join(',');
+  const DICEKEY = 'scorepad:dice';
+  function keepDice() {   // the dice survive a stray tap, the Games button, a refresh, or iOS reloading the app
+    try {
+      if (roller) localStorage.setItem(DICEKEY, JSON.stringify({ code: gameCode, sig: roller.sig, dice: roller.dice, held: roller.held, rolls: roller.rolls }));
+      else if (view === 'pad') localStorage.removeItem(DICEKEY);
+    } catch (e) {}
+  }
+  function wakeDice() {
+    try {
+      const d = JSON.parse(localStorage.getItem(DICEKEY) || 'null');
+      const ok = d && d.code === gameCode && d.sig === turnSig() && Array.isArray(d.dice) && d.dice.length === 5 && d.dice.every(f => f >= 1 && f <= 6) && d.rolls >= 1 && d.rolls <= 3;
+      roller = ok ? { dice: d.dice, held: [0,1,2,3,4].map(i => !!(d.held || [])[i]), rolls: d.rolls, fresh: [], sig: d.sig, open: false } : null;
+    } catch (e) { roller = null; }
+  }
+  // ---- undo: the last few taps (a score, a roll, starting over, a ground snack) can be taken back ----
+  let undoStack = [];
+  const diceCopy = () => roller ? { dice: roller.dice.slice(), held: roller.held.slice(), rolls: roller.rolls, fresh: [], sig: roller.sig, open: true } : null;
+  function pushUndo(u) { undoStack.push(u); if (undoStack.length > 20) undoStack.shift(); }
+  function undo() {
+    const u = undoStack.pop(); if (!u) return;
+    sfx.tap(); picker = null; joker = null; if (eggEl) eggEl.remove();
+    if (u.kind === 'score') {
+      const p = players[u.pi]; if (!p) { render(); return; }
+      const old = snap(p), wasOver = allFilled();
+      p.scores[u.catId] = u.prev; p.extraFives = u.prevExtra; p.log = u.log;
+      roller = u.dice;
+      const go = planFx(u.pi, old, p, wasOver);
+      save(); render(); go();
+    } else if (u.kind === 'snack') {
+      const p = players[u.pi]; if (p) { p.snack = u.prev; save(); }
+      render();
+    } else {
+      roller = u.dice; render();
+      if (u.kind === 'roll') egg({ mood: 'wry', text: 'Roll taken back. The mustache saw that.' });
+    }
+  }
   function openRoller() {
     picker = null; joker = null;
-    roller = { dice: [0,0,0,0,0].map(rollDie), held: [false,false,false,false,false], rolls: 1, fresh: [0,1,2,3,4] };
+    roller = { dice: [0,0,0,0,0].map(rollDie), held: [false,false,false,false,false], rolls: 1, fresh: [0,1,2,3,4], sig: turnSig(), open: true };
     render(); rollFx([0,1,2,3,4]);
   }
   function renderRoller() {
@@ -948,7 +1263,7 @@
       if (roller.fresh.includes(i)) { dEl.classList.add('tumble'); dEl.style.animationDelay = roller.fresh.indexOf(i) * rollGap() + 'ms'; }
       b.appendChild(dEl);
       b.appendChild(el('span', '', last ? '&nbsp;' : held ? 'Held' : 'Hold'));
-      b.onclick = () => { if (last) return; roller.held[i] = !roller.held[i]; sfx.hold(roller.held[i]); renderSheet(); };
+      b.onclick = () => { if (last) return; roller.held[i] = !roller.held[i]; sfx.hold(roller.held[i]); renderSheet(); keepDice(); };
       row.appendChild(b);
     });
     roller.fresh = [];
@@ -958,14 +1273,15 @@
     again.disabled = last || allHeld;
     again.onclick = () => {
       if (roller.rolls >= 3) return;
+      pushUndo({ kind: 'roll', dice: diceCopy() });
       const moving = [0,1,2,3,4].filter(i => !roller.held[i]);
       roller.fresh = moving;
       roller.dice = roller.dice.map((f, i) => roller.held[i] ? f : rollDie());
-      roller.rolls += 1; renderSheet(); rollFx(moving);
+      roller.rolls += 1; renderSheet(); keepDice(); rollFx(moving);
     };
     opts.appendChild(again);
     const fresh = el('button', 'opt clear', 'Start the turn over');
-    fresh.onclick = () => openRoller();
+    fresh.onclick = () => { pushUndo({ kind: 'over', dice: diceCopy() }); openRoller(); };
     opts.appendChild(fresh);
     openSheet();
   }
@@ -984,11 +1300,14 @@
   function closeSheet() { sheet.classList.remove('open'); scroller.style.paddingBottom = ''; }
 
   function renderSheet() {
-    if (roller) { renderRoller(); return; }
+    const under = roller && roller.open;
+    $('sheetClose').textContent = under && (picker || joker) ? 'Back to dice' : 'Close';
+    $('sheetUndo').style.display = undoStack.length ? '' : 'none';
     if (joker) { renderJoker(); return; }
-    if (!picker) { closeSheet(); return; }
+    if (picker && !players[picker.p]) picker = null;
+    if (!picker) { if (under) renderRoller(); else closeSheet(); return; }
     const p = players[picker.p], cat = picker.cat;
-    if (!p) { picker = null; closeSheet(); return; }
+    if (cat.snack) { renderSnack(picker.p); return; }
     const cur = p.scores[cat.id];
     sheetTitle.textContent = `${p.name}: ${cat.label}`;
     let values;
@@ -998,9 +1317,15 @@
     else { values = []; for (let v = 5; v <= 30; v++) values.push(v); }
     opts.innerHTML = '';
     opts.className = 'opts' + (cat.type === 'fixed' ? ' one' : cat.face ? ' few five' : values.length <= 6 ? ' few' : '');
+    if (roller) {
+      const strip = el('div', 'mydice', '<span>Your dice</span>');
+      roller.dice.forEach(f => strip.appendChild(die(f)));
+      strip.setAttribute('aria-label', 'Your dice: ' + roller.dice.join(', '));
+      opts.appendChild(strip);
+    }
     const add = (v, label, cls) => {
       const b = el('button', 'opt' + cls + (v !== null && cur === v ? ' current' : ''), label);
-      b.onclick = () => setScore(picker.p, cat.id, v);
+      b.onclick = () => { if (picker) setScore(picker.p, cat.id, v); };
       opts.appendChild(b);
     };
     values.forEach((v, k) => add(v, cat.face ? `${v}<small>${k + 1} ${k ? 'dice' : 'die'}</small>` : cat.type === 'fixed' ? `Score ${v}` : String(v), cat.type === 'fixed' ? ' main' : ''));
@@ -1009,15 +1334,22 @@
     openSheet();
   }
   function setScore(pi, catId, v) {
+    eggOff();
     const p = players[pi], old = snap(p), wasOver = allFilled();
+    const had = p.scores[catId];
+    pushUndo({ kind: 'score', pi, catId, prev: had, prevExtra: p.extraFives, log: (p.log || []).slice(), dice: diceCopy() });
     p.scores[catId] = v;
+    if (v === null) p.log = (p.log || []).filter(x => x !== catId);
+    else if (had === null) p.log = (p.log || []).filter(x => x !== catId).concat(catId);
     if (catId === 'fiveKind' && v !== 50) p.extraFives = 0;
     picker = null; justScored = { p: pi, id: catId };
     const go = planFx(pi, old, p, wasOver);
     save(); render(); go();
   }
-  document.getElementById('sheetClose').onclick = () => { picker = null; joker = null; roller = null; render(); };
-  document.getElementById('rollBtn').onclick = () => { if (roller) { roller = null; render(); } else openRoller(); };
+  document.getElementById('sheetClose').onclick = () => { if (picker || joker) { picker = null; joker = null; } else if (roller) roller.open = false; render(); };
+  document.getElementById('rollBtn').onclick = () => { if (roller) { picker = null; joker = null; roller.open = true; sfx.tap(); render(); } else openRoller(); };
+  document.getElementById('undoBtn').onclick = undo;
+  document.getElementById('sheetUndo').onclick = undo;
 
   // ---- header buttons ----
   document.getElementById('addBtn').onclick = () => {
@@ -1071,6 +1403,7 @@
     if (!SYNC_ON() || !gameCode || applying) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(async () => {
+      pushTimer = null;
       try {
         const ts = new Date().toISOString();
         const r = await api('games?on_conflict=code', {
@@ -1081,11 +1414,13 @@
         if (r.ok) { lastSeenTs = ts; status.textContent = 'Synced'; status.className = ''; }
         else { status.textContent = "Sync failed"; status.className = 'err'; }
       } catch (e) { status.textContent = 'Offline'; status.className = 'err'; }
-    }, 600);
+    }, 120);
   }
 
+  let polling = false;
   async function pollRemote() {
-    if (!SYNC_ON() || !gameCode || document.hidden || view !== 'pad') return;
+    if (!SYNC_ON() || !gameCode || document.hidden || view !== 'pad' || polling || pushTimer) return;
+    polling = true;
     try {
       const r = await api('games?code=eq.' + encodeURIComponent(gameCode) + '&select=data,updated_at');
       if (!r.ok) return;
@@ -1097,7 +1432,7 @@
       }
       if (row.data && row.data.writer !== myId && row.updated_at > lastSeenTs) {
         const old = lastSeenTs ? players : null, oldMode = mode, wasOver = allFilled();
-        lastSeenTs = row.updated_at;
+        lastSeenTs = row.updated_at; eggOff();
         applying = true;
         if (MODES[row.data.mode]) mode = row.data.mode;
         players = normalize(row.data.players, mode);
@@ -1108,6 +1443,7 @@
           const fresh = idsFor(mode).filter(id => old[i].scores[id] === null && p.scores[id] !== null);
           if (fresh.length === 1) justScored = { p: i, id: fresh[0] };
           goes.push(planFx(i, old[i], p, wasOver));
+          if (p.snack && !old[i].snack) goes.push(() => egg(snackSay(i, p)));
         });
         try { localStorage.setItem(KEY, JSON.stringify({ players, mode, savedAt: Date.now() })); } catch (e) {}
         render();
@@ -1115,8 +1451,9 @@
         goes.forEach(go => go());
       }
     } catch (e) { /* offline; try again next tick */ }
+    finally { polling = false; }
   }
-  setInterval(pollRemote, 3000);
+  setInterval(pollRemote, 1000);   // the other phone's score shows up within about a second
 
   const newCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
 
@@ -1158,7 +1495,7 @@
   }
   // ---- rulebooks (paraphrased summaries, not official text) ----
   const RULES = {
-    classic: '<h3>Classic</h3><p>Thirteen rounds. Each turn: roll five dice up to three times, keeping any dice between rolls, then score one box.</p><p>Upper section scores the sum of that face; averaging three of each (63+) earns the +35 bonus. Lower: 3 and 4 of a kind and Chance score the sum of all five dice, Full house 25, Small straight (four in a row) 30, Large straight (five in a row) 40, and a Mustache \u2014 five of a kind \u2014 50.</p><p>Extra mustaches after scoring the 50: +100 each, and the roll still fills a box \u2014 the matching upper box if open; otherwise any open lower box at its value; otherwise zero an open upper box. The + button walks you through it.</p>',
+    classic: '<h3>Classic</h3><p>Thirteen rounds. Each turn: roll five dice up to three times, keeping any dice between rolls, then score one box.</p><p>Upper section scores the sum of that face; averaging three of each (63+) earns the +35 bonus. Lower: 3 and 4 of a kind and Chance score the sum of all five dice, Full house 25, Small straight (four in a row) 30, Large straight (five in a row) 40, and a Mustache \u2014 five of a kind \u2014 50.</p><p>Extra mustaches after scoring the 50: +100 each, and the roll still fills a box \u2014 the matching upper box if open; otherwise any open lower box at its value; otherwise zero an open upper box. The + button walks you through it.</p><p>House rule: dice that land on the floor get rolled again. Once a game, each player may keep a floor roll. That is the ground snack.</p>',
     ordered: '<h3>In Order</h3><p>Classic scoring, one twist: boxes must be filled top to bottom \u2014 Ones first, Chance last. No skipping. Straights and the five-of-a-kind become genuinely painful, which is the point. Locked boxes are dimmed on the pad.</p>',
     half: '<h3>Half & Half</h3><p>Classic scoring, but the entire upper section must be finished before any lower box opens. Forces early sacrifice decisions the free-order game lets you dodge. Lower boxes stay dimmed until your upper six are done.</p>',
     yatzy: '<h3>Nordic Yatzy</h3><p>The Scandinavian original \u2014 fifteen boxes. Upper section is the same, but the bonus at 63+ is worth 50.</p><p>Lower: One pair (sum of the two), Two pairs (sum of all four), Three of a kind (sum of the three only), Four of a kind (sum of the four), Small straight is exactly 1-2-3-4-5 for 15, Large straight exactly 2-3-4-5-6 for 20, Full house scores all five dice, Chance, Yatzy 50. No extra-yatzy bonuses.</p>',
@@ -1211,7 +1548,7 @@
     } catch (e) { /* not supported or denied; harmless */ }
   }
   function dropWakeLock() { try { if (wl) wl.release(); } catch (e) {} wl = null; }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) dropWakeLock(); else grabWakeLock(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) dropWakeLock(); else { grabWakeLock(); pollRemote(); } });
 
   // ---- rematch invitation ----
   let rematchBarFor = null;
@@ -1250,7 +1587,7 @@
     listPad.style.display = v === 'list' ? '' : 'none';
     padWrap.style.display = v === 'pad' ? '' : 'none';
     ['addBtn', 'gameRulesBtn', 'backupBtn', 'newBtn', 'dock'].forEach(id => $(id).style.display = v === 'pad' ? '' : 'none');
-    if (v === 'list') { paintRoom(LIST_COLOR, $('newBtn'), 0); picker = null; joker = null; roller = null; closeSheet(); status.textContent = ''; $('subline').textContent = 'Five dice, thirteen rounds'; }
+    if (v === 'list') { paintRoom(LIST_COLOR, $('newBtn'), 0); picker = null; joker = null; roller = null; undoStack = []; eggOff(); document.querySelector('.mark').classList.remove('crown'); closeSheet(); status.textContent = ''; $('subline').textContent = 'Five dice, thirteen rounds'; }
   }
 
   function openGame(code, plist, m) {
@@ -1259,7 +1596,7 @@
     if (m) mode = MODES[m] ? m : 'classic';
     gameCode = code; localStorage.setItem(CODEKEY, code);
     try { sessionStorage.setItem('scorepad:sess', code); } catch (e) {}
-    players = normalize(plist); picker = null; joker = null; roller = null; lastSeenTs = ''; scroller.scrollTop = 0;
+    players = normalize(plist); picker = null; joker = null; undoStack = []; eggOff(); wakeDice(); lastSeenTs = ''; scroller.scrollTop = 0;
     applying = true; save(); applying = false; // cache locally without echo-pushing
     setView('pad'); render(); pollRemote();
   }
@@ -1276,7 +1613,7 @@
       if (!rows.length) { gameList.innerHTML = '<div class="listnote">No games yet. Start one above.</div>'; return; }
       lastNames = (rows[0].data && rows[0].data.players || []).map(p => ({ name: p.name, color: p.color }));
       gameList.innerHTML = '';
-      const live = el('div'), fin = el('div');
+      const live = el('div'), fin = el('div'), past = [];
       rows.forEach(row => {
         const rm = (row.data && MODES[row.data.mode]) ? row.data.mode : 'classic';
         const rIds = idsFor(rm);
@@ -1286,6 +1623,7 @@
         const rBonus = p => UPPER.reduce((t,c) => t + (p.scores[c.id] ?? 0), 0) >= 63 ? MODES[rm].bonus : 0;
         const totals = ps.map(p => UPPER.concat(lowerFor(rm)).reduce((t,c) => t + (p.scores[c.id] ?? 0), 0) + rBonus(p) + (MODES[rm].extra ? p.extraFives*100 : 0));
         const done = ps.every(p => rFilled(p) === rIds.length);
+        if (done) past.push({ code: row.code, names: ps.map(p => p.name), totals });
         const d = new Date(row.updated_at), hi = Math.max(...totals);
         const when = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
         const progress = done ? '' : ', round ' + (Math.min(...ps.map(rFilled)) + 1) + ' of ' + rIds.length;
@@ -1305,13 +1643,14 @@
         rowEl.appendChild(del);
         (done ? fin : live).appendChild(rowEl);
       });
+      pastGames = past;
       if (live.children.length) { gameList.appendChild(el('div', 'listhead', 'In progress')); gameList.appendChild(live); }
       if (fin.children.length) { gameList.appendChild(el('div', 'listhead', 'Finished')); gameList.appendChild(fin); }
     } catch (e) {
       gameList.innerHTML = '<div class="listnote">Couldn\u2019t reach the game server. Check your signal, then reopen, or pick up the game saved on this phone.</div>';
       const resume = el('button', 'mbtn', 'Resume the game on this phone');
       resume.style.width = '100%';
-      resume.onclick = () => { load(); setView('pad'); render(); };
+      resume.onclick = () => { load(); setView('pad'); wakeDice(); render(); };
       gameList.appendChild(resume);
     }
   }
@@ -1320,6 +1659,7 @@
 
   // startup: a reload mid-game resumes that game; a cold launch shows the list
   load();
+  wakeDice();
   render();
   let sess = null;
   try { sess = sessionStorage.getItem('scorepad:sess'); } catch (e) {}
